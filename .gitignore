@@ -13,4 +13,3 @@ wheels/
 # Virtual environments
 .venv
 .vscode
-backend

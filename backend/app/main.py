@@ -1,0 +1,138 @@
+import logging
+from typing import Annotated
+
+# from datetime import datetime, timezone
+from uuid import UUID
+
+from fastapi import Depends, FastAPI, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.database import get_db
+from app.helper import mark_ended, mark_started
+from app.models import InterviewCall, InterviewStatus, InterviewTurn
+from app.schemas import InterviewCreate, InterviewCreateResponse, InterviewOut, TurnOut
+from app.services.livekit_services import create_room, dispatch_interview_call
+
+logger = logging.getLogger("backend")
+
+app = FastAPI(title="Interview Dispatch API")
+
+
+@app.post(
+    "/interviews",
+    response_model=InterviewCreateResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_interview(
+    payload: InterviewCreate,
+    db: AsyncSession = Depends(get_db),
+):
+    room_name = create_room()
+
+    interview = InterviewCall(
+        candidate_name=payload.candidate_name,
+        phone_number=payload.phone_number,
+        room_name=room_name,
+        status=InterviewStatus.PENDING,
+    )
+    db.add(interview)
+    await db.commit()
+    await db.refresh(interview)
+
+    interview.status = InterviewStatus.DIALING
+    await db.commit()
+
+    try:
+        await dispatch_interview_call(
+            interview_id=interview.id,
+            candidate_name=interview.candidate_name,
+            phone_number=interview.phone_number,
+            room_name=room_name,
+        )
+
+    except Exception:
+        interview.status = InterviewStatus.FAILED
+        await db.commit()
+        logger.exception("Failed to dispatch interview %s", interview.id)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Failed to place the call",
+        )
+
+    return InterviewCreateResponse(
+        id=interview.id,
+        room_name=room_name,
+        status=interview.status,
+    )
+
+
+@app.post("/interviews/{interview_id}/start")
+async def start_interview(interview_id: UUID):
+    interview = await mark_started(interview_id)
+    if interview is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Interview not found",
+        )
+    return {"message": "Interview started"}
+
+
+@app.post("/interviews/{interview_id}/complete")
+async def complete_interview(interview_id: UUID):
+    interview = await mark_ended(interview_id)
+    if interview is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Interview not found",
+        )
+    return {"message": "Interview completed"}
+
+
+@app.post(
+    "/interviews/{interview_id}/transcripts",
+    response_model=list[TurnOut],
+    status_code=status.HTTP_201_CREATED,
+)
+async def add_transcripts(
+    interview_id: UUID,
+    transcripts: list[TurnOut],
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    for logs in transcripts:
+        log = InterviewTurn(
+            interview_id=interview_id,
+            speaker=logs.speaker,
+            message=logs.message,
+            created_at=logs.created_at,
+        )
+        db.add(log)
+        await db.commit()
+        await db.refresh(log)
+
+    result = await db.execute(
+        select(InterviewTurn).where(InterviewTurn.interview_id == interview_id)
+    )
+    transcript_response = result.scalars().all()
+
+    return transcript_response
+
+
+@app.get("/interviews/{interview_id}", response_model=InterviewOut)
+async def get_interview(
+    interview_id: UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    result = await db.execute(
+        select(InterviewCall)
+        .where(InterviewCall.id == interview_id)
+        .options(selectinload(InterviewCall.turns))
+    )
+    interview = result.scalar_one_or_none()
+    if interview is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Interview not found",
+        )
+    return interview
