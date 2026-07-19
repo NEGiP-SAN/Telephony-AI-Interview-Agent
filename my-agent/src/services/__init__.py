@@ -2,6 +2,10 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+TRANSCRIPT_DIR = BASE_DIR / "Transcripts"
+TRANSCRIPT_DIR.mkdir(exist_ok=True)
+
 
 def extract_text(content) -> str:
     """
@@ -25,36 +29,35 @@ def extract_text(content) -> str:
     return str(content)
 
 
-TRANSCRIPT_FILE = Path("transcript.json")
+def save_transcript(room_name: str, speaker: str, text: str) -> None:
+    # Appends a single transcript entry to a JSONL file.
+    transcript_file = TRANSCRIPT_DIR / f"{room_name}.jsonl"
 
-
-def save_transcript(speaker: str, text: str):
     entry = {
         "speaker": speaker,
         "message": text,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
 
-    # Load existing transcript if it exists
-    if TRANSCRIPT_FILE.exists():
-        with open(TRANSCRIPT_FILE, encoding="utf-8") as f:
-            transcript = json.load(f)
-    else:
-        transcript = []
-
-    # Add the new message
-    transcript.append(entry)
-
-    # Save it back
-    with open(TRANSCRIPT_FILE, "w", encoding="utf-8") as f:
-        json.dump(transcript, f, ensure_ascii=False)
+    with transcript_file.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, ensure_ascii=False))
+        f.write("\n")
 
 
-def load_transcript():
-    with open(TRANSCRIPT_FILE, encoding="utf-8") as f:
-        transcript = json.load(f)
+def load_transcript(room_name: str) -> list[dict]:
+    transcript_file = TRANSCRIPT_DIR / f"{room_name}.jsonl"
 
-    with open(TRANSCRIPT_FILE, "w", encoding="utf-8") as f:
-        json.dump([], f, indent=4)
+    if not transcript_file.exists():
+        return []
+
+    transcript = []
+
+    with transcript_file.open("r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+
+            transcript.append(json.loads(line))
 
     return transcript

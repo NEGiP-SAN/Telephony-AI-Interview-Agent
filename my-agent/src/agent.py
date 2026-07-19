@@ -70,7 +70,14 @@ async def my_agent(ctx: JobContext):
             speaker = "candidate" if message.role == "user" else "agent"
             text = extract_text(message.content)
 
-            asyncio.create_task(asyncio.to_thread(save_transcript, speaker, text))  # noqa: RUF006
+            asyncio.create_task(  # noqa: RUF006
+                asyncio.to_thread(
+                    save_transcript,
+                    ctx.room.name,
+                    speaker,
+                    text,
+                )
+            )
 
         async def notify_started():
             async with AsyncClient() as client:
@@ -94,7 +101,7 @@ async def my_agent(ctx: JobContext):
             )
 
         async def upload_transcripts(client: AsyncClient):
-            transcript = await asyncio.to_thread(load_transcript)
+            transcript = await asyncio.to_thread(load_transcript, ctx.room.name)
             await client.post(
                 f"{os.getenv('FRONTEND_URL')}/interviews/{interview_id}/transcripts",
                 json=transcript,
