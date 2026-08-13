@@ -1,5 +1,5 @@
 services:
-    # Use either env_file or environment for environment variables.
+    # Use either 'env_file' or 'environment' for environment variables
     agent:
         build: my-agent/
         image: telephony-agent
