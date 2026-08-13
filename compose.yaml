@@ -1,0 +1,32 @@
+services:
+    # Use either env_file or environment for environment variables.
+    agent:
+        build: my-agent/
+        image: telephony-agent
+        env_file:
+            - .env
+        # # Mapping Syntax
+        # environment:
+        #     LIVEKIT_URL: ${LIVEKIT_URL}
+        #     LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
+        #     LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
+        #     DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY}
+        #     SARVAM_API_KEY: ${SARVAM_API_KEY}
+        #     GROQ_API_KEY: ${GROQ_API_KEY}
+        #     FRONTEND_URL: ${FRONTEND_URL}
+
+    backend:
+        build: backend/
+        image: telephony-backend
+        ports:
+            - "8080:8080"
+        env_file:
+            - .env
+        # # List Syntax
+        # environment:
+        #     - DATABASE_URL=${DATABASE_URL}
+        #     - LIVEKIT_URL=${LIVEKIT_URL}
+        #     - LIVEKIT_API_KEY=${LIVEKIT_API_KEY}
+        #     - LIVEKIT_API_SECRET=${LIVEKIT_API_SECRET}
+        #     - SIP_OUTBOUND_TRUNK_ID=${SIP_OUTBOUND_TRUNK_ID}
+        #     - AGENT_NAME=${AGENT_NAME}

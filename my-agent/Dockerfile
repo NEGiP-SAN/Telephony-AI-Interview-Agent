@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 
-# Use the official UV Python base image with Python 3.14 on Debian Bookworm
+# Use the official UV Python base image with Python 3.11 on Debian Bookworm
 # UV is a fast Python package manager that provides better performance than pip
 # We use the slim variant to keep the image size smaller while still having essential tools
-ARG PYTHON_VERSION=3.14
+ARG PYTHON_VERSION=3.11
 FROM ghcr.io/astral-sh/uv:python${PYTHON_VERSION}-bookworm-slim AS base
 
 # Keeps Python from buffering stdout and stderr to avoid situations where
@@ -76,9 +76,9 @@ RUN adduser \
 
 # Copy the application and virtual environment with correct ownership in a single layer
 # This avoids expensive recursive chown and excludes build tools from the final image
-COPY --from=build --chown=appuser:appuser /app /app
+COPY --from=build --chown=appuser:appuser /app /my-agent
 
-WORKDIR /app
+WORKDIR /my-agent
 
 # Switch to the non-privileged user for all subsequent operations
 # This improves security by not running as root
@@ -87,4 +87,4 @@ USER appuser
 # Run the AgentServer using UV
 # UV will activate the virtual environment and run the agent.
 # The "start" command tells the AgentServer to connect to LiveKit and begin waiting for jobs.
-CMD ["uv", "run", "src/agent.py", "start"]
+CMD ["uv", "run", "-m", "src.agent", "start"]
