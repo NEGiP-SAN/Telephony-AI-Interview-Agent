@@ -15,9 +15,9 @@ function App() {
         <span className="header-label">AI Interview System</span>
       </header>
 
-      <section>
-        <div>
-          <div>
+      <section className="main-content">
+        <div className="interview-card">
+          <div className="card-heading">
             <h1>Start an Interview</h1>
             <p>
               Enter the candidate details to initiate an AI-powered phone
@@ -26,7 +26,7 @@ function App() {
           </div>
 
           <form>
-            <div>
+            <div className="form-group">
               <label htmlFor="candidateName">Candidate Name</label>
 
               <input
@@ -39,7 +39,7 @@ function App() {
               />
             </div>
 
-            <div>
+            <div className="form-group">
               <label htmlFor="phoneNumber">Phone Number</label>
 
               <input
@@ -52,7 +52,9 @@ function App() {
               />
             </div>
 
-            <button type="submit">Start Interview</button>
+            <button type="submit" className="primary-button">
+              Start Interview
+            </button>
           </form>
         </div>
       </section>

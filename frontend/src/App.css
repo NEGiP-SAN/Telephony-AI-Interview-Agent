@@ -27,3 +27,95 @@
 
   font-size: 13px;
 }
+
+.main-content {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  padding: 30px 16px;
+
+  min-height: calc(100vh-68px);
+}
+
+.interview-card {
+  width: 100%;
+  max-width: 450px;
+
+  background: #ffffff;
+
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+
+  padding: 32px;
+}
+
+.card-heading {
+  margin-bottom: 28px;
+}
+
+.card-heading h1 {
+  font-size: 24px;
+  font-weight: 600;
+
+  margin-bottom: 9px;
+}
+
+.card-heading p {
+  color: #6b7280;
+
+  font-size: 14px;
+
+  line-height: 1.6;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.form-group input {
+  height: 44px;
+
+  border: 1px solid #d1d5db;
+  border-radius: 7px;
+
+  padding: 0 12px;
+
+  outline: none;
+
+  font-size: 14px;
+}
+
+.form-group input:focus {
+  border-color: #4f46e5;
+
+  box-shadow: 0 0 0 3px #eef2ff;
+}
+
+.primary-button {
+  width: 100%;
+  height: 44px;
+
+  border: none;
+  border-radius: 7px;
+
+  background: #4f46e5;
+  color: white;
+
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.primary-button:hover {
+  background: #4338ca;
+}
