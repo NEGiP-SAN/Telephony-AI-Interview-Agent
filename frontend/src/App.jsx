@@ -1,11 +1,14 @@
+import "./App.css";
+
 function App() {
   return (
-    <main>
+    <main className="page">
       <header className="header">
-        <div>
+        <div className="brand">
           <span>Interview Agent</span>
         </div>
-        <span>AI Interview System</span>
+
+        <span className="header-label">AI Interview System</span>
       </header>
 
       <section>

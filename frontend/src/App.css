@@ -1,0 +1,29 @@
+.page {
+  min-height: 100vh;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  height: 68px;
+
+  background: #ffffff;
+
+  border-bottom: 1px solid #e5e7eb;
+
+  padding: 0 8%;
+}
+
+.brand {
+  font-size: 18px;
+
+  font-weight: 600;
+}
+
+.header-label {
+  color: #6b7280;
+
+  font-size: 13px;
+}
