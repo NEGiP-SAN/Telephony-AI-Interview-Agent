@@ -1,5 +1,6 @@
-import { useState } from "react";
 import "./App.css";
+import { useState } from "react";
+import { PhoneCall, RotateCcw } from "lucide-react";
 
 function App() {
   const [candidateName, setCandidateName] = useState("");
@@ -12,6 +13,11 @@ function App() {
     setStatus("calling");
   }
 
+  function handleReset(event) {
+    event.preventDefault();
+
+    setStatus("idle");
+  }
   return (
     <main className="page">
       <header className="header">
@@ -68,6 +74,37 @@ function App() {
             <p className="card-footer">
               The candidate will receive an automated phone call.
             </p>
+          </div>
+        )}
+
+        {status === "calling" && (
+          <div>
+            <div>
+              <PhoneCall />
+            </div>
+
+            <h1>Interview in Progress</h1>
+
+            <p>The interview call is being processed.</p>
+
+            <div>
+              <span>Candidate</span>
+              <strong>{candidateName}</strong>
+            </div>
+
+            <div>
+              <span>Phone Number</span>
+              <strong>{phoneNumber}</strong>
+            </div>
+
+            <div>
+              <span>Status</span>
+              <strong>Calling...</strong>
+            </div>
+            <button onClick={handleReset}>
+              <RotateCcw />
+              Start Another Interview
+            </button>
           </div>
         )}
       </section>
