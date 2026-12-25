@@ -59,14 +59,18 @@ function App() {
               <div className="form-group">
                 <label htmlFor="phoneNumber">Phone Number</label>
 
-                <input
-                  id="phoneNumber"
-                  type="tel"
-                  placeholder="+91 XXXXX XXXXX"
-                  value={phoneNumber}
-                  onChange={(event) => setPhoneNumber(event.target.value)}
-                  required
-                />
+                <div>
+                  <span>+91</span>
+
+                  <input
+                    id="phoneNumber"
+                    type="tel"
+                    placeholder="Enter 10-digit number"
+                    value={phoneNumber}
+                    onChange={(event) => setPhoneNumber(event.target.value)}
+                    required
+                  />
+                </div>
               </div>
 
               <button type="submit" className="primary-button">
@@ -101,7 +105,7 @@ function App() {
 
               <div className="detail-row mb-16">
                 <span>Phone Number</span>
-                <strong>{phoneNumber}</strong>
+                <strong>+91 {phoneNumber}</strong>
               </div>
 
               <div className="detail-row">
