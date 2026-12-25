@@ -155,7 +155,9 @@
   border-radius: 50%;
 
   margin: 0 auto 20px;
+}
 
+.calling-icon {
   background: #eef2ff;
   color: #4f46e5;
 }
@@ -238,4 +240,9 @@
 
 .secondary-button:hover {
   background: #e5e7eb;
+}
+
+.completed-icon {
+  background: #dcfce7;
+  color: #16a34a;
 }

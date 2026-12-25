@@ -76,7 +76,7 @@ function App() {
 
         {status === "calling" && (
           <div className="status-card">
-            <div className="status-icon">
+            <div className="status-icon calling-icon">
               <PhoneCall size={28} />
             </div>
 
@@ -112,15 +112,19 @@ function App() {
 
         {status === "completed" && (
           <div className="status-card">
-            <div>
+            <div className="status-icon completed-icon">
               <CheckCircle size={28} />
             </div>
 
             <h1>Interview Completed</h1>
 
-            <p>The interview has been completed successfully.</p>
+            <p className="status-description">
+              The interview has been completed successfully.
+            </p>
 
-            <button onClick={handleReset}>Start Another Interview</button>
+            <button className="primary-button" onClick={handleReset}>
+              Start Another Interview
+            </button>
           </div>
         )}
       </section>
