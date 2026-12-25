@@ -13,9 +13,7 @@ function App() {
     setStatus("calling");
   }
 
-  function handleReset(event) {
-    event.preventDefault();
-
+  function handleReset() {
     setStatus("idle");
   }
   return (
@@ -78,31 +76,36 @@ function App() {
         )}
 
         {status === "calling" && (
-          <div>
-            <div>
-              <PhoneCall />
+          <div className="status-card">
+            <div className="status-icon">
+              <PhoneCall size={28} />
             </div>
 
-            <h1>Interview in Progress</h1>
+            <h1>Interview In Progress</h1>
 
-            <p>The interview call is being processed.</p>
+            <p className="status-description">
+              The interview call is being processed.
+            </p>
 
-            <div>
-              <span>Candidate</span>
-              <strong>{candidateName}</strong>
+            <div className="candidate-details">
+              <div className="detail-row">
+                <span>Candidate</span>
+                <strong>{candidateName}</strong>
+              </div>
+
+              <div className="detail-row">
+                <span>Phone Number</span>
+                <strong>{phoneNumber}</strong>
+              </div>
+
+              <div className="detail-row">
+                <span>Status</span>
+                <strong className="calling-text">Calling...</strong>
+              </div>
             </div>
 
-            <div>
-              <span>Phone Number</span>
-              <strong>{phoneNumber}</strong>
-            </div>
-
-            <div>
-              <span>Status</span>
-              <strong>Calling...</strong>
-            </div>
-            <button onClick={handleReset}>
-              <RotateCcw />
+            <button className="secondary-button" onClick={handleReset}>
+              <RotateCcw size={16} />
               Start Another Interview
             </button>
           </div>
