@@ -1,3 +1,7 @@
+/* ==============================
+   1. Page Layout
+   ============================== */
+
 .page {
   min-height: 100vh;
 }
@@ -18,13 +22,11 @@
 
 .brand {
   font-size: 18px;
-
   font-weight: 600;
 }
 
 .header-label {
   color: #6b7280;
-
   font-size: 13px;
 }
 
@@ -38,7 +40,12 @@
   min-height: calc(100vh - 68px);
 }
 
-.interview-card {
+/* ==============================
+   2. Common Card Styles
+   ============================== */
+
+.interview-card,
+.status-card {
   width: 100%;
   max-width: 450px;
 
@@ -50,31 +57,39 @@
   padding: 32px;
 }
 
+/* ==============================
+   3. Common Typography
+   ============================== */
+
 .card-heading {
   margin-bottom: 28px;
 }
 
-.card-heading h1 {
+.card-heading h1,
+.status-card h1 {
   font-size: 24px;
   font-weight: 600;
 
   margin-bottom: 9px;
 }
 
-.card-heading p {
+.card-heading p,
+.status-description {
   color: #6b7280;
 
   font-size: 14px;
-
   line-height: 1.6;
 }
+
+/* ==============================
+   4. Interview Form
+   ============================== */
 
 .form-group {
   display: flex;
   flex-direction: column;
 
   gap: 8px;
-
   margin-bottom: 20px;
 }
 
@@ -102,24 +117,6 @@
   box-shadow: 0 0 0 3px #eef2ff;
 }
 
-.primary-button {
-  width: 100%;
-  height: 44px;
-
-  border: none;
-  border-radius: 7px;
-
-  background: #4f46e5;
-  color: white;
-
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.primary-button:hover {
-  background: #4338ca;
-}
-
 .card-footer {
   margin-top: 20px;
 
@@ -130,17 +127,53 @@
   color: #9ca3af;
 }
 
-.status-card {
+/* ==============================
+   5. Common Buttons
+   ============================== */
+
+.primary-button,
+.secondary-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
   width: 100%;
-  max-width: 450px;
+  height: 44px;
 
-  background: #ffffff;
+  border: none;
+  border-radius: 7px;
 
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
+  gap: 9px;
 
-  padding: 32px;
+  font-size: 14px;
+  font-weight: 500;
+}
 
+.primary-button {
+  background: #4f46e5;
+  color: white;
+}
+
+.primary-button:hover {
+  background: #4338ca;
+}
+
+.secondary-button {
+  background: #f3f4f6;
+  color: #374151;
+
+  margin-top: 24px;
+}
+
+.secondary-button:hover {
+  background: #e5e7eb;
+}
+
+/* ==============================
+   6. Interview Status
+   ============================== */
+
+.status-card {
   text-align: center;
 }
 
@@ -162,19 +195,14 @@
   color: #4f46e5;
 }
 
-.status-card h1 {
-  font-size: 24px;
-  font-weight: 600;
-
-  margin-bottom: 9px;
+.completed-icon {
+  background: #dcfce7;
+  color: #16a34a;
 }
 
-.status-description {
-  color: #6b7280;
-
-  font-size: 14px;
-  line-height: 1.6;
-}
+/* ==============================
+   7. Candidate Details
+   ============================== */
 
 .candidate-details {
   padding: 18px;
@@ -193,13 +221,7 @@
 
   gap: 12px;
 
-  margin-bottom: 16px;
-
   font-size: 14px;
-}
-
-.detail-row:last-child {
-  margin-bottom: 0;
 }
 
 .detail-row span {
@@ -216,33 +238,14 @@
   color: #4f46e5;
 }
 
-.secondary-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* ==============================
+   8. Utility Classes
+   ============================== */
 
-  width: 100%;
-  height: 44px;
-
-  border: none;
-  border-radius: 7px;
-
-  background: #f3f4f6;
-  color: #374151;
-
-  margin-top: 24px;
-
-  gap: 9px;
-
-  font-size: 14px;
-  font-weight: 500;
+.mb-16 {
+  margin-bottom: 16px;
 }
 
-.secondary-button:hover {
-  background: #e5e7eb;
-}
-
-.completed-icon {
-  background: #dcfce7;
-  color: #16a34a;
+.mb-24 {
+  margin-bottom: 24px;
 }

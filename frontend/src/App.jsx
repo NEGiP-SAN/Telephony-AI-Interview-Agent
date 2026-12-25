@@ -4,7 +4,7 @@ import { PhoneCall, RotateCcw, CheckCircle } from "lucide-react";
 function App() {
   const [candidateName, setCandidateName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [status, setStatus] = useState("completed");
+  const [status, setStatus] = useState("idle");
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -15,6 +15,7 @@ function App() {
   function handleReset() {
     setStatus("idle");
   }
+
   return (
     <main className="page">
       <header className="header">
@@ -87,12 +88,12 @@ function App() {
             </p>
 
             <div className="candidate-details">
-              <div className="detail-row">
+              <div className="detail-row mb-16">
                 <span>Candidate</span>
                 <strong>{candidateName}</strong>
               </div>
 
-              <div className="detail-row">
+              <div className="detail-row mb-16">
                 <span>Phone Number</span>
                 <strong>{phoneNumber}</strong>
               </div>
@@ -118,7 +119,7 @@ function App() {
 
             <h1>Interview Completed</h1>
 
-            <p className="status-description">
+            <p className="status-description mb-24">
               The interview has been completed successfully.
             </p>
 
