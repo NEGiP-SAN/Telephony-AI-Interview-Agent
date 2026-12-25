@@ -1,11 +1,10 @@
 import "./App.css";
 import { useState } from "react";
-import { PhoneCall, RotateCcw } from "lucide-react";
-
+import { PhoneCall, RotateCcw, CheckCircle } from "lucide-react";
 function App() {
   const [candidateName, setCandidateName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [status, setStatus] = useState("idle");
+  const [status, setStatus] = useState("completed");
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -108,6 +107,20 @@ function App() {
               <RotateCcw size={16} />
               Start Another Interview
             </button>
+          </div>
+        )}
+
+        {status === "completed" && (
+          <div className="status-card">
+            <div>
+              <CheckCircle size={28} />
+            </div>
+
+            <h1>Interview Completed</h1>
+
+            <p>The interview has been completed successfully.</p>
+
+            <button onClick={handleReset}>Start Another Interview</button>
           </div>
         )}
       </section>
