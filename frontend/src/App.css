@@ -119,3 +119,13 @@
 .primary-button:hover {
   background: #4338ca;
 }
+
+.card-footer {
+  margin-top: 20px;
+
+  text-align: center;
+
+  font-size: 12px;
+
+  color: #9ca3af;
+}

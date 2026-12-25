@@ -56,6 +56,10 @@ function App() {
               Start Interview
             </button>
           </form>
+
+          <p className="card-footer">
+            The candidate will receive an automated phone call.
+          </p>
         </div>
       </section>
     </main>
