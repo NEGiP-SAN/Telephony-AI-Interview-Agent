@@ -21,8 +21,24 @@
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+
   font-size: 18px;
   font-weight: 600;
+}
+
+.brand-icon {
+  width: 36px;
+  height: 36px;
+  background: #eef2ff;
+  color: #4f46e5;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .header-label {
@@ -230,7 +246,6 @@
 
 .detail-row strong {
   font-weight: 500;
-
   text-align: right;
 }
 

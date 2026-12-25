@@ -1,6 +1,7 @@
 import "./App.css";
 import { useState } from "react";
-import { PhoneCall, RotateCcw, CheckCircle } from "lucide-react";
+import { Phone, PhoneCall, RotateCcw, CheckCircle } from "lucide-react";
+
 function App() {
   const [candidateName, setCandidateName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -20,6 +21,10 @@ function App() {
     <main className="page">
       <header className="header">
         <div className="brand">
+          <div className="brand-icon">
+            <Phone size={20} />
+          </div>
+
           <span>Interview Agent</span>
         </div>
 
@@ -65,6 +70,7 @@ function App() {
               </div>
 
               <button type="submit" className="primary-button">
+                <Phone size={17} />
                 Start Interview
               </button>
             </form>
