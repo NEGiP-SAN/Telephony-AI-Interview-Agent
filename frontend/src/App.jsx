@@ -35,7 +35,10 @@ function App() {
         throw new Error(data.detail || "Failed to start interview");
       }
 
+      // Save the interview ID returned by FastAPI
       setInterviewId(data.id);
+
+      // Show the calling screen only after successful dispatch
       setStatus("calling");
     } catch (error) {
       setError(error.message);
@@ -46,6 +49,8 @@ function App() {
 
   function handleReset() {
     setStatus("idle");
+    setInterviewId(null);
+    setError("");
   }
 
   return (
@@ -151,6 +156,11 @@ function App() {
               <div className="detail-row mb-16">
                 <span>Phone Number</span>
                 <strong>+91 {phoneNumber}</strong>
+              </div>
+
+              <div className="detail-row mb-16">
+                <span>Interview ID</span>
+                <strong>{interviewId}</strong>
               </div>
 
               <div className="detail-row">
