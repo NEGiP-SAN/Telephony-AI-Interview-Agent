@@ -13,7 +13,7 @@
 
   height: 68px;
 
-  background: #ffffff;
+  background: white;
 
   border-bottom: 1px solid #e5e7eb;
 
@@ -65,7 +65,7 @@
   width: 100%;
   max-width: 450px;
 
-  background: #ffffff;
+  background: white;
 
   border: 1px solid #e5e7eb;
   border-radius: 12px;
@@ -114,8 +114,10 @@
   font-weight: 500;
 }
 
-.form-group input {
+/* Name input styles */
+.name-input {
   height: 44px;
+  width: 100%;
 
   border: 1px solid #d1d5db;
   border-radius: 7px;
@@ -127,10 +129,57 @@
   font-size: 14px;
 }
 
-.form-group input:focus {
+.name-input:focus {
   border-color: #4f46e5;
 
   box-shadow: 0 0 0 3px #eef2ff;
+}
+
+/* Phone input */
+.phone-input-wrapper {
+  display: flex;
+  align-items: center;
+
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+
+  overflow: hidden;
+
+  background: white;
+}
+
+.country-code {
+  padding: 12px 14px;
+
+  font-weight: 500;
+
+  border-right: 1px solid #d1d5db;
+
+  color: #374151;
+  background: #f9fafb;
+}
+
+.phone-input {
+  flex: 1;
+
+  min-width: 0;
+  height: 44px;
+
+  outline: none;
+
+  border: none;
+  border-radius: 0;
+
+  padding: 0 14px;
+
+  background: transparent;
+  box-shadow: none;
+}
+
+.phone-input-wrapper:focus-within {
+  border-color: #6366f1;
+
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.1);
 }
 
 .card-footer {

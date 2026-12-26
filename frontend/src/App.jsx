@@ -48,6 +48,7 @@ function App() {
 
                 <input
                   id="candidateName"
+                  className="name-input"
                   type="text"
                   placeholder="Enter candidate name"
                   value={candidateName}
@@ -59,15 +60,17 @@ function App() {
               <div className="form-group">
                 <label htmlFor="phoneNumber">Phone Number</label>
 
-                <div>
-                  <span>+91</span>
+                <div className="phone-input-wrapper">
+                  <span className="country-code">+91</span>
 
                   <input
                     id="phoneNumber"
+                    className="phone-input"
                     type="tel"
                     placeholder="Enter 10-digit number"
                     value={phoneNumber}
                     onChange={(event) => setPhoneNumber(event.target.value)}
+                    maxLength={10}
                     required
                   />
                 </div>
