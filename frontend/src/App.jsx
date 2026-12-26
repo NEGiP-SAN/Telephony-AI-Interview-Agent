@@ -2,15 +2,46 @@ import "./App.css";
 import { useState } from "react";
 import { Phone, PhoneCall, RotateCcw, CheckCircle } from "lucide-react";
 
+const API_URL = "http://127.0.0.1:8000";
+
 function App() {
   const [candidateName, setCandidateName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [status, setStatus] = useState("idle");
 
-  function handleSubmit(event) {
+  const [interviewId, setInterviewId] = useState(null);
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(event) {
     event.preventDefault();
 
-    setStatus("calling");
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch(`${API_URL}/interviews`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          candidate_name: candidateName,
+          phone_number: `+91${phoneNumber}`,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Failed to start interview");
+      }
+
+      setInterviewId(data.id);
+      setStatus("calling");
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   function handleReset() {
@@ -76,9 +107,15 @@ function App() {
                 </div>
               </div>
 
-              <button type="submit" className="primary-button">
+              {error && <p className="error-message">{error}</p>}
+
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={loading}
+              >
                 <Phone size={17} />
-                Start Interview
+                {loading ? "Starting Interview..." : "Start Interview"}
               </button>
             </form>
 
