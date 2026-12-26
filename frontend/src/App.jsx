@@ -100,7 +100,12 @@ function App() {
                     type="tel"
                     placeholder="Enter 10-digit number"
                     value={phoneNumber}
-                    onChange={(event) => setPhoneNumber(event.target.value)}
+                    onChange={(event) => {
+                      const value = event.target.value
+                        .replace(/\D/g, "")
+                        .slice(0, 10);
+                      setPhoneNumber(value);
+                    }}
                     maxLength={10}
                     required
                   />
