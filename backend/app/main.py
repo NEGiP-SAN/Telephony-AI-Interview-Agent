@@ -5,10 +5,12 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.config import settings
 from app.database import get_db
 from app.helper import mark_ended, mark_started
 from app.models import InterviewCall, InterviewStatus, InterviewTurn
@@ -18,6 +20,14 @@ from app.services.livekit_services import create_room, dispatch_interview_call
 logger = logging.getLogger("backend")
 
 app = FastAPI(title="Interview Dispatch API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.post(
