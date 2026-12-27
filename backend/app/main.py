@@ -1,9 +1,18 @@
+import asyncio
+import json
 import logging
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import (
+    Depends,
+    FastAPI,
+    HTTPException,
+    Request,
+    status,
+)
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -11,10 +20,22 @@ from sqlalchemy.orm import selectinload
 from app.config import settings
 from app.database import get_db
 from app.helper import mark_ended, mark_started
-from app.models import InterviewCall, InterviewStatus, InterviewTurn
-from app.schemas import InterviewCreate, InterviewCreateResponse, InterviewOut, TurnOut
+from app.models import (
+    InterviewCall,
+    InterviewStatus,
+    InterviewTurn,
+)
+from app.schemas import (
+    InterviewCreate,
+    InterviewCreateResponse,
+    InterviewOut,
+    TurnOut,
+)
 from app.services.event_manager import interview_events
-from app.services.livekit_services import create_room, dispatch_interview_call
+from app.services.livekit_services import (
+    create_room,
+    dispatch_interview_call,
+)
 
 logger = logging.getLogger("backend")
 
@@ -186,3 +207,51 @@ async def get_interview(
         )
 
     return interview
+
+
+@app.get("interviews/{interview_id}/events")
+async def interview_status_events(
+    interview_id: UUID,
+    request: Request,
+):
+    queue, latest_event = interview_events.subscribe(
+        interview_id=interview_id,
+    )
+
+    async def event_generator():
+        try:
+            # Send the latest known status immediately
+            if latest_event is not None:
+                # SSE messages follow a predefined format:
+                # data: <message data>\n\n
+                # The blank line (\n\n) marks the end of an event
+                yield f"data: {json.dumps(latest_event)}\n\n"
+
+            while not await request.is_disconnected():
+                try:
+                    event = await asyncio.wait_for(
+                        queue.get(),
+                        timeout=10,
+                    )
+
+                    yield f"data: {json.dumps(event)}\n\n"
+
+                except asyncio.TimeoutError:
+                    # Keep the SSE connection alive
+                    yield ": keep-alive\n\n"
+
+        finally:
+            interview_events.unsubscribe(
+                interview_id=interview_id,
+                queue=queue,
+            )
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
