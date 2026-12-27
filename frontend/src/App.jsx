@@ -1,6 +1,6 @@
 import "./App.css";
 import { useState } from "react";
-import { Phone, PhoneCall, RotateCcw, CheckCircle } from "lucide-react";
+import { Phone, PhoneCall, CheckCircle } from "lucide-react";
 
 const API_URL = "http://127.0.0.1:8000";
 
@@ -39,7 +39,7 @@ function App() {
       setInterviewId(data.id);
 
       // Show the calling screen only after successful dispatch
-      setStatus("calling");
+      setStatus("dialing");
     } catch (error) {
       setError(error.message);
     } finally {
@@ -135,16 +135,16 @@ function App() {
           </div>
         )}
 
-        {status === "calling" && (
+        {status === "dialing" && (
           <div className="status-card">
             <div className="status-icon calling-icon">
               <PhoneCall size={28} />
             </div>
 
-            <h1>Interview In Progress</h1>
+            <h1>Calling Candidate</h1>
 
             <p className="status-description">
-              The interview call is being processed.
+              Your interview agent is initiating the phone call.
             </p>
 
             <div className="candidate-details">
@@ -165,14 +165,47 @@ function App() {
 
               <div className="detail-row">
                 <span>Status</span>
-                <strong className="calling-text">Calling...</strong>
+                <strong className="calling-text">Dialing...</strong>
               </div>
             </div>
+          </div>
+        )}
 
-            <button className="secondary-button" onClick={handleReset}>
-              <RotateCcw size={16} />
-              Start Another Interview
-            </button>
+        {status === "in_progress" && (
+          <div className="status-card">
+            <div className="status-icon calling-icon">
+              <PhoneCall size={28} />
+            </div>
+
+            <h1>Interview In Progress</h1>
+
+            <p className="status-description">
+              The candidate has answered.
+              <br />
+              The AI interview is now in progress.
+            </p>
+
+            <div className="candidate-details">
+              <div className="detail-row mb-16">
+                <span>Candidate</span>
+                <strong>{candidateName}</strong>
+              </div>
+
+              <div className="detail-row mb-16">
+                <span>Phone Number</span>
+                <strong>+91 {phoneNumber}</strong>
+              </div>
+
+              <div className="detail-row mb-16">
+                <span>Interview ID</span>
+                <strong>{interviewId}</strong>
+              </div>
+
+              <div className="detail-row">
+                <span>Status</span>
+                <strong className="calling-text">In Progress</strong>
+              </div>
+            </div>
           </div>
         )}
 
