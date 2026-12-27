@@ -1,7 +1,5 @@
 import logging
 from typing import Annotated
-
-# from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, status
@@ -15,6 +13,7 @@ from app.database import get_db
 from app.helper import mark_ended, mark_started
 from app.models import InterviewCall, InterviewStatus, InterviewTurn
 from app.schemas import InterviewCreate, InterviewCreateResponse, InterviewOut, TurnOut
+from app.services.event_manager import interview_events
 from app.services.livekit_services import create_room, dispatch_interview_call
 
 logger = logging.getLogger("backend")
@@ -47,12 +46,19 @@ async def create_interview(
         room_name=room_name,
         status=InterviewStatus.PENDING,
     )
+
     db.add(interview)
+
     await db.commit()
     await db.refresh(interview)
 
     interview.status = InterviewStatus.DIALING
     await db.commit()
+
+    interview_events.publish(
+        interview_id=interview.id,
+        status=interview.status.value,
+    )
 
     try:
         await dispatch_interview_call(
@@ -65,7 +71,17 @@ async def create_interview(
     except Exception:
         interview.status = InterviewStatus.FAILED
         await db.commit()
-        logger.exception("Failed to dispatch interview %s", interview.id)
+
+        interview_events.publish(
+            interview_id=interview.id,
+            status=interview.status.value,
+        )
+
+        logger.exception(
+            "Failed to dispatch interview %s",
+            interview.id,
+        )
+
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Failed to place the call",
@@ -81,22 +97,36 @@ async def create_interview(
 @app.post("/interviews/{interview_id}/start")
 async def start_interview(interview_id: UUID):
     interview = await mark_started(interview_id)
+
     if interview is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Interview not found",
         )
+
+    interview_events.publish(
+        interview_id=interview.id,
+        status=interview.status.value,
+    )
+
     return {"message": "Interview started"}
 
 
 @app.post("/interviews/{interview_id}/complete")
 async def complete_interview(interview_id: UUID):
     interview = await mark_ended(interview_id)
+
     if interview is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Interview not found",
         )
+
+    interview_events.publish(
+        interview_id=interview.id,
+        status=interview.status.value,
+    )
+
     return {"message": "Interview completed"}
 
 
@@ -118,18 +148,25 @@ async def add_transcripts(
             created_at=logs.created_at,
         )
         db.add(log)
+
         await db.commit()
         await db.refresh(log)
 
     result = await db.execute(
-        select(InterviewTurn).where(InterviewTurn.interview_id == interview_id)
+        select(InterviewTurn).where(
+            InterviewTurn.interview_id == interview_id,
+        )
     )
+
     transcript_response = result.scalars().all()
 
     return transcript_response
 
 
-@app.get("/interviews/{interview_id}", response_model=InterviewOut)
+@app.get(
+    "/interviews/{interview_id}",
+    response_model=InterviewOut,
+)
 async def get_interview(
     interview_id: UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
@@ -139,10 +176,13 @@ async def get_interview(
         .where(InterviewCall.id == interview_id)
         .options(selectinload(InterviewCall.turns))
     )
+
     interview = result.scalar_one_or_none()
+
     if interview is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Interview not found",
         )
+
     return interview
