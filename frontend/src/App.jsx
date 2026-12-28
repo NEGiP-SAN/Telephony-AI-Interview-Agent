@@ -1,5 +1,5 @@
 import "./App.css";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Phone, PhoneCall, CheckCircle } from "lucide-react";
 
 const API_URL = "http://127.0.0.1:8000";
@@ -12,6 +12,55 @@ function App() {
   const [interviewId, setInterviewId] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!interviewId) {
+      return;
+    }
+
+    const eventSource = new EventSource(
+      `${API_URL}/interviews/${interviewId}/events`,
+    );
+
+    eventSource.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+
+      console.log("Interview status:", data.status);
+
+      switch (data.status) {
+        case "dialing":
+          setStatus("calling");
+          break;
+
+        case "in_progress":
+          setStatus("in_progress");
+          break;
+
+        case "completed":
+          setStatus("completed");
+          eventSource.close();
+          break;
+
+        case "failed":
+          setError("The interview call failed");
+          setStatus("idle");
+          eventSource.close();
+          break;
+
+        default:
+          console.warn("Unknown interview status:", data.status);
+      }
+    };
+
+    eventSource.onerror = (error) => {
+      // EventSource automatically attempts to reconnect
+      console.error("SSE connection error:", error);
+    };
+
+    return () => {
+      eventSource.close();
+    };
+  }, [interviewId]);
 
   async function handleSubmit(event) {
     event.preventDefault();
