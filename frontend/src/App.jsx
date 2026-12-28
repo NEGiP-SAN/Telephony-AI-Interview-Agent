@@ -29,7 +29,7 @@ function App() {
 
       switch (data.status) {
         case "dialing":
-          setStatus("calling");
+          setStatus("dialing");
           break;
 
         case "in_progress":
