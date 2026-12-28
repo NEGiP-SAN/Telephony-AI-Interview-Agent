@@ -32,6 +32,11 @@ function App() {
           setStatus("dialing");
           break;
 
+        case "no_answer":
+          setStatus("no_answer");
+          eventSource.close();
+          break;
+
         case "in_progress":
           setStatus("in_progress");
           break;
@@ -217,6 +222,26 @@ function App() {
                 <strong className="calling-text">Dialing...</strong>
               </div>
             </div>
+          </div>
+        )}
+
+        {status === "no_answer" && (
+          <div className="status-card">
+            <div className="status-icon no-answer-icon">
+              <Phone size={28} />
+            </div>
+
+            <h1>Candidate Didn't Answer</h1>
+
+            <p className="status-description mb-24">
+              The candidate did not answer the phone call.
+              <br />
+              You can try starting another interview.
+            </p>
+
+            <button className="primary-button" onClick={handleReset}>
+              Try Again
+            </button>
           </div>
         )}
 

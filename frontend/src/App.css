@@ -282,6 +282,11 @@
   color: #4f46e5;
 }
 
+.no-answer-icon {
+  background-color: #fff3e0;
+  color: #e69526;
+}
+
 .completed-icon {
   background: #dcfce7;
   color: #16a34a;
