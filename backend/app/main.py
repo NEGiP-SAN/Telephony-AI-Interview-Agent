@@ -211,7 +211,7 @@ async def get_interview(
     return interview
 
 
-@app.get("interviews/{interview_id}/events")
+@app.get("/interviews/{interview_id}/events")
 async def interview_status_events(
     interview_id: UUID,
     request: Request,
