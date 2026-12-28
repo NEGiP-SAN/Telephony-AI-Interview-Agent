@@ -19,3 +19,8 @@ input {
 button {
   cursor: pointer;
 }
+
+input::placeholder {
+  color: #9ca3af;
+  opacity: 0.9;
+}
