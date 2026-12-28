@@ -353,3 +353,48 @@
   font-size: 13px;
   line-height: 1.5;
 }
+
+/* ==============================
+   10. Responsive Design
+   ============================== */
+
+@media (max-width: 600px) {
+  .header {
+    height: 60px;
+
+    padding: 0 20px;
+  }
+
+  .brand {
+    font-size: 16px;
+  }
+
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .header-label {
+    font-size: 11px;
+  }
+
+  .main-content {
+    min-height: calc(100vh - 60px);
+
+    padding: 24px 16px;
+  }
+
+  .interview-card,
+  .status-card {
+    padding: 24px 20px;
+  }
+
+  .card-heading h1,
+  .status-card h1 {
+    font-size: 21px;
+  }
+
+  .detail-row {
+    font-size: 13px;
+  }
+}
