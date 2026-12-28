@@ -320,6 +320,58 @@
   text-align: right;
 }
 
+/* Phone Number */
+.phone-value {
+  color: #2563eb;
+  background: #eff6ff;
+
+  padding: 5px 10px;
+
+  border-radius: 6px;
+
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+/* Interview ID - Highlighted identifier */
+.interview-id-container {
+  background: #eef2ff;
+
+  border: 1px solid #dbe3ff;
+  border-radius: 10px;
+
+  padding: 13px 15px;
+}
+
+.interview-id-label {
+  display: block;
+
+  font-size: 12px;
+  font-weight: 600;
+
+  color: #6366a5;
+
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+
+  margin-bottom: 8px;
+}
+
+.interview-id-value {
+  font-family: "Courier New", monospace;
+  font-size: 13px;
+  font-weight: 600;
+
+  letter-spacing: 0.2px;
+  line-height: 1.7;
+
+  color: #4338ca;
+
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .calling-text {
   color: #4f46e5;
 }

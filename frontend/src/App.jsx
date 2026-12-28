@@ -204,12 +204,12 @@ function App() {
 
               <div className="detail-row mb-16">
                 <span>Phone Number</span>
-                <strong>+91 {phoneNumber}</strong>
+                <strong className="phone-value">+91 {phoneNumber}</strong>
               </div>
 
-              <div className="detail-row mb-16">
-                <span>Interview ID</span>
-                <strong>{interviewId}</strong>
+              <div className="interview-id-container mb-16">
+                <span className="interview-id-label">Interview ID</span>
+                <div className="interview-id-value">{interviewId}</div>
               </div>
 
               <div className="detail-row">
@@ -242,12 +242,12 @@ function App() {
 
               <div className="detail-row mb-16">
                 <span>Phone Number</span>
-                <strong>+91 {phoneNumber}</strong>
+                <strong className="phone-value">+91 {phoneNumber}</strong>
               </div>
 
-              <div className="detail-row mb-16">
-                <span>Interview ID</span>
-                <strong>{interviewId}</strong>
+              <div className="interview-id-container mb-16">
+                <span className="interview-id-label">Interview ID</span>
+                <div className="interview-id-value">{interviewId}</div>
               </div>
 
               <div className="detail-row">
