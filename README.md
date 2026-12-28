@@ -30,7 +30,7 @@ SARVAM_API_KEY=your_sarvam_api_key
 GROQ_API_KEY=your_groq_api_key
 
 DATABASE_URL=postgresql+psycopg://user:password@host/database
-FRONTEND_URL=your_frontend_url
+BACKEND_URL=your_backend_url
 AGENT_NAME=my-agent
 ````
 

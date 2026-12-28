@@ -82,7 +82,7 @@ async def my_agent(ctx: JobContext):
         async def notify_started():
             async with AsyncClient() as client:
                 await client.post(
-                    f"{os.getenv('FRONTEND_URL')}/interviews/{interview_id}/start"
+                    f"{os.getenv('BACKEND_URL')}/interviews/{interview_id}/start"
                 )
 
         @ctx.room.on("participant_attributes_changed")
@@ -97,13 +97,13 @@ async def my_agent(ctx: JobContext):
 
         async def mark_complete(client: AsyncClient):
             await client.post(
-                f"{os.getenv('FRONTEND_URL')}/interviews/{interview_id}/complete"
+                f"{os.getenv('BACKEND_URL')}/interviews/{interview_id}/complete"
             )
 
         async def upload_transcripts(client: AsyncClient):
             transcript = await asyncio.to_thread(load_transcript, ctx.room.name)
             await client.post(
-                f"{os.getenv('FRONTEND_URL')}/interviews/{interview_id}/transcripts",
+                f"{os.getenv('BACKEND_URL')}/interviews/{interview_id}/transcripts",
                 json=transcript,
             )
 
