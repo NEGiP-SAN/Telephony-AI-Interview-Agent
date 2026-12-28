@@ -14,6 +14,7 @@ from fastapi import (
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -161,27 +162,28 @@ async def add_transcripts(
     transcripts: list[TurnOut],
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
-    for logs in transcripts:
-        log = InterviewTurn(
+    saved_transcriptions = [
+        InterviewTurn(
             interview_id=interview_id,
-            speaker=logs.speaker,
-            message=logs.message,
-            created_at=logs.created_at,
+            speaker=log.speaker,
+            message=log.message,
+            created_at=log.created_at,
         )
-        db.add(log)
+        for log in transcripts
+    ]
 
+    db.add_all(saved_transcriptions)
+
+    try:
         await db.commit()
-        await db.refresh(log)
 
-    result = await db.execute(
-        select(InterviewTurn).where(
-            InterviewTurn.interview_id == interview_id,
-        )
-    )
+    except SQLAlchemyError:
+        await db.rollback()
+        logger.exception("Failed to save transcriptions")
 
-    transcript_response = result.scalars().all()
+        raise
 
-    return transcript_response
+    return saved_transcriptions
 
 
 @app.get(
