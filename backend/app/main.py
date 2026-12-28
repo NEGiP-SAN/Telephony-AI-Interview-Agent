@@ -126,11 +126,6 @@ async def start_interview(interview_id: UUID):
             detail="Interview not found",
         )
 
-    interview_events.publish(
-        interview_id=interview.id,
-        status=interview.status.value,
-    )
-
     return {"message": "Interview started"}
 
 
@@ -143,11 +138,6 @@ async def complete_interview(interview_id: UUID):
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Interview not found",
         )
-
-    interview_events.publish(
-        interview_id=interview.id,
-        status=interview.status.value,
-    )
 
     return {"message": "Interview completed"}
 
