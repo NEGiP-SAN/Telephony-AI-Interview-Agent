@@ -30,3 +30,12 @@ services:
         #     - LIVEKIT_API_SECRET=${LIVEKIT_API_SECRET}
         #     - SIP_OUTBOUND_TRUNK_ID=${SIP_OUTBOUND_TRUNK_ID}
         #     - AGENT_NAME=${AGENT_NAME}
+
+
+    frontend:
+        build: frontend/
+        image: telephony-frontend
+        ports:
+            - "5173:5173"
+        depends_on:
+            - backend
