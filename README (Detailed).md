@@ -1,38 +1,77 @@
-# LiveKit AI Telephony Agent
+# LiveKit AI Telephony Interview System
 
-An AI-powered telephone interview agent built with **LiveKit Agents** and **Twilio SIP**.
+An AI-powered telephone interview application built with **React, FastAPI, LiveKit Agents, Twilio SIP, and PostgreSQL**.
 
-The agent can make a phone call using a Twilio phone number, connect the caller to a LiveKit room, and allow the AI agent to interact with the caller using speech-to-text, an LLM, and text-to-speech.
+The application allows users to initiate candidate interviews through a web interface. The backend handles interview management and outbound calls, while a LiveKit AI agent conducts voice-based conversations with candidates using speech-to-text (STT), an LLM, and text-to-speech (TTS).
+
+The application also uses **Server-Sent Events (SSE)** to deliver real-time interview status updates to the React frontend without continuous API polling.
 
 ---
 
 ## Architecture
 
+The application consists of three main components:
+
+- **Frontend (React):** Provides the interface to initiate interviews and monitor their status.
+- **Backend (FastAPI):** Manages interview records, database operations, LiveKit API requests, and real-time event delivery.
+- **AI Agent (LiveKit Agents):** Handles outbound calls and conducts voice-based interviews.
+
+### Overall Architecture
+
 ```text
-                    ┌──────────────────┐
-                    │   Twilio Number  │
-                    └────────┬─────────┘
-                             │ PSTN
-                             ▼
-                    ┌──────────────────┐
-                    │  Twilio SIP      │
-                    │  Trunk           │
-                    └────────┬─────────┘
-                             │ SIP
-                             ▼
-                    ┌──────────────────┐
-                    │  LiveKit SIP     │
-                    │  Outbound Trunk  │
-                    └────────┬─────────┘
-                             ▼
-                    ┌──────────────────┐
-                    │   LiveKit Room   │
-                    └────────┬─────────┘
-                             ▼
-                    ┌──────────────────┐
-                    │  LiveKit Agent   │
-                    │ STT → LLM → TTS  │
-                    └──────────────────┘
+                     React Frontend
+                           |
+                           | REST API
+                           |
+                     FastAPI Backend
+                      /          \
+                     /            \
+              PostgreSQL       LiveKit API
+                                   |
+                             Outbound SIP
+                                   |
+                                 Twilio
+                                   |
+                            Candidate Phone
+                                   |
+                              LiveKit Room
+                                   |
+                              AI Agent
+                                   |
+                            STT → LLM → TTS
+```
+
+### Real-Time Communication (SSE)
+
+The backend uses Server-Sent Events to send interview status updates to the frontend.
+
+```text
+                 AI Agent
+                    |
+                    | Interview Status Update
+                    v
+             FastAPI Backend
+                    |
+                    | Update Interview Status
+                    v
+               PostgreSQL
+
+             FastAPI Backend
+                    |
+                    | Publish Event
+                    v
+          Interview Event Manager
+                    |
+                    | asyncio.Queue
+                    v
+              SSE Endpoint
+                    |
+                    | EventSource
+                    v
+              React Frontend
+                    |
+                    v
+                Update UI
 ```
 
 LiveKit uses SIP trunks to connect traditional telephone networks with LiveKit rooms and agents.
@@ -44,12 +83,14 @@ LiveKit uses SIP trunks to connect traditional telephone networks with LiveKit r
 Before running the project, you need:
 
 * Docker
+* Node.js and npm
 * A LiveKit Cloud project
 * A Twilio account
 * A Twilio phone number capable of voice calls
 * A configured Twilio Elastic SIP Trunk
 * API credentials for LiveKit
 * Credentials for your STT, LLM and TTS providers
+* A PostgreSQL database
 
 ---
 
@@ -66,19 +107,35 @@ LIVEKIT_API_SECRET=your_livekit_api_secret
 # Twilio SIP
 SIP_OUTBOUND_TRUNK_ID=your_sip_outbound_trunk_id
 
-# AI providers
+# AI Providers
 DEEPGRAM_API_KEY=your_deepgram_api_key
 SARVAM_API_KEY=your_sarvam_api_key
 GROQ_API_KEY=your_groq_api_key
 
-# NEON_URL (for data persistency)
+# Database (Neon PostgreSQL)
 DATABASE_URL=postgresql+psycopg://user:password@host/database
 
-BACKEND=your_backend_url
+# Frontend
+VITE_API_URL=http://localhost:8080
 
+# LiveKit Agent
 AGENT_NAME=my-agent
+BACKEND_URL=your_backend_url
 ```
 
+The root `.env` file supplies environment variables to all three services through Docker Compose:
+
+- **Backend:** FastAPI application
+- **Agent:** LiveKit AI telephony agent
+- **Frontend:** React application (Vite)
+
+For local development outside Docker Compose, you can maintain separate environment files for each service:
+
+- `backend/.env`
+- `my-agent/.env`
+- `frontend/.env`
+
+>**Note:** `VITE_API_URL` is exposed to the frontend during the Vite build process. Make sure its value is appropriate for the environment. For example, use `http://localhost:8080` for local browser access rather than the Docker service hostname `http://backend:8080`.
 
 ---
 
@@ -95,15 +152,11 @@ LiveKit Outbound SIP Trunk
 
 The Twilio trunk handles the connection to the telephone network, while the LiveKit outbound trunk tells LiveKit how to send calls through Twilio.
 
----
-
 ## Step 1 — Create a Twilio Account
 
-Create/sign into your Twilio account and purchase a phone number.
+Create or sign in to your Twilio account and purchase a phone number.
 
 The phone number will eventually be associated with the Twilio SIP trunk.
-
----
 
 ## Step 2 — Create a Twilio Elastic SIP Trunk
 
@@ -123,7 +176,7 @@ Give the trunk a name, for example:
 livekit-outbound
 ```
 
-Twilio's Elastic SIP Trunking is the recommended approach when using LiveKit for full SIP functionality, including outbound calls.
+Twilio's Elastic SIP Trunking provides the SIP connection required to route outbound calls through Twilio.
 
 ---
 
@@ -224,13 +277,6 @@ At this point, you should already have:
 
 The purpose of this step is to connect the Twilio SIP trunk to LiveKit.
 
-------------------------------------------------------------------------
-
-
-LiveKit needs its own **outbound SIP trunk configuration** to send outbound calls through Twilio.
-
-This can be created directly from **LiveKit Cloud**. The CLI is not required.
-
 ## 7.1 Open LiveKit SIP Settings
 
 Open your LiveKit Cloud project.
@@ -239,7 +285,7 @@ Go to:
 
 ```text
 Telephony
-    → SIP trunks
+  → SIP trunks
 ```
 
 Click:
@@ -258,7 +304,7 @@ LiveKit provides a form and a JSON editor for configuring the trunk.
 
 ## 7.2 Configure the Outbound Trunk
 
-Fill the form in the JSON Editor :
+Fill the form in the JSON Editor:
 
 ```json
 {
@@ -272,8 +318,6 @@ Fill the form in the JSON Editor :
   "authPassword": "your-sip-password"
 }
 ```
-
----
 
 ## 7.3 Create the Trunk
 
@@ -289,11 +333,11 @@ The new trunk should appear under:
 
 ```text
 Telephony
-    → SIP trunks
+  → SIP trunks
     → Outbound
 ```
 
-# 7.4 Save the LiveKit Outbound Trunk ID
+## 7.4 Save the LiveKit Outbound Trunk ID
 
 Open the newly created outbound trunk.
 
@@ -319,27 +363,27 @@ You only need to create the trunk once. The application can reuse the same trunk
 
 # 8. Making an Outbound Call
 
-Your backend will request LiveKit to create an SIP participant.
+The backend requests LiveKit to create a SIP participant.
 
 Conceptually:
 
 ```text
 Backend (LiveKit API)
-  │
-  │ Create SIP Participant
-  ▼
-LiveKit
-  │
-  │ SIP INVITE
-  ▼
-Twilio
-  │
-  │ PSTN
-  ▼
-Phone Number
+        |
+        | Create SIP Participant
+        v
+     LiveKit
+        |
+        | SIP INVITE
+        v
+      Twilio
+        |
+        | PSTN
+        v
+   Candidate Phone
 ```
 
-For example, the application can use:
+For example, the application uses:
 
 ```python
 participant = await livekit_api.sip.create_sip_participant(
@@ -352,18 +396,174 @@ participant = await livekit_api.sip.create_sip_participant(
 )
 ```
 
-The exact API call depends on the LiveKit SDK/version being used.
+The exact API call depends on the LiveKit SDK version being used.
 
 LiveKit's SIP participant API is responsible for creating the phone participant in the LiveKit room.
 
+Once the candidate answers, the candidate joins the LiveKit room through SIP, allowing the AI agent to interact with them.
 
 ---
 
-# 9. Accessing Environment Variables in Docker Compose
+# 9. Interview Management and Real-Time Status Updates
 
-Using .env with Docker Compose
+The application provides an interface to initiate and monitor telephone interviews.
 
-This project uses `env_file` to provide the environment variables to the containers.
+The interview lifecycle is managed by the FastAPI backend, while the React frontend displays the current status.
+
+## 9.1 Interview Workflow
+
+The complete interview workflow is:
+
+```text
+1. User enters candidate details
+              |
+              v
+2. React sends an API request
+              |
+              v
+3. FastAPI creates an interview record
+              |
+              v
+4. Backend requests LiveKit to initiate a call
+              |
+              v
+5. LiveKit sends the call through Twilio
+              |
+              v
+6. Candidate answers the phone
+              |
+              v
+7. Candidate joins the LiveKit room
+              |
+              v
+8. AI Agent joins and starts the conversation
+              |
+              v
+9. Agent conducts the interview
+              |
+              v
+10. Interview status is updated
+              |
+              v
+11. React receives real-time status updates
+```
+
+## 9.2 Interview Status Management
+
+Each interview has a status representing its current lifecycle.
+
+The backend manages the interview status using the following states:
+
+| Status | Description |
+|---|---|
+| `PENDING` | Interview created but not yet initiated |
+| `DIALING` | Outbound call is being initiated |
+| `IN_PROGRESS` | Interview is in progress |
+| `COMPLETED` | Interview has finished |
+| `FAILED` | Interview failed |
+| `NO_ANSWER` | Candidate did not answer |
+
+The status is stored in PostgreSQL so that interview information remains available independently of the frontend connection.
+
+## 9.3 Server-Sent Events (SSE)
+
+The application uses **Server-Sent Events (SSE)** to deliver interview status updates from the backend to the React frontend.
+
+Instead of continuously sending API requests to check whether the interview status has changed, the frontend establishes a persistent HTTP connection with the backend.
+
+The backend sends events whenever a new interview status is published.
+
+### Backend — Interview Event Manager
+
+The backend maintains an `InterviewEventManager` responsible for managing SSE subscribers.
+
+It uses:
+
+- `asyncio.Queue` to deliver events to individual subscribers.
+- `defaultdict(set)` to maintain subscribers for each interview.
+- `latest_events` to store the most recently published event for each interview.
+
+When a new event is published:
+
+1. The latest event is stored.
+2. The event is broadcast to all subscribers of that interview.
+3. Each subscriber receives the event through its queue.
+
+An event contains information such as:
+
+```json
+{
+  "interview_id": "your-interview-uuid",
+  "status": "completed"
+}
+```
+
+### Backend — SSE Endpoint
+
+The backend exposes an SSE endpoint for individual interviews.
+
+```text
+GET /interviews/{interview_id}/events
+```
+
+When the frontend connects:
+
+1. The backend subscribes the client to the interview's event manager.
+2. If a previous event exists, the latest status is sent immediately.
+3. The endpoint waits for new events from the subscriber's queue.
+4. Events are streamed using `StreamingResponse`.
+5. Keep-alive messages are sent periodically to maintain the connection.
+6. When the client disconnects, the subscriber is removed.
+
+The response uses:
+
+```text
+Content-Type: text/event-stream
+```
+
+### Frontend — EventSource
+
+React uses the browser's native `EventSource` API to establish the connection.
+
+```javascript
+const eventSource = new EventSource(
+    `${API_URL}/interviews/${interviewId}/events`
+);
+
+eventSource.onmessage = (event) => {
+    const data = JSON.parse(event.data);
+
+    console.log("Interview status:", data.status);
+};
+```
+
+The received status is used to update the React component's state and display the appropriate interview status.
+
+For example:
+
+- `dialing` updates the interface to the calling state.
+- `no_answer` displays a candidate didn't answer message
+- `in_progress` keeps the interview in the calling/active state.
+- `completed` updates the interface to completed and closes the connection.
+- `failed` displays an error state and closes the connection.
+
+The frontend also handles connection cleanup when the component is unmounted or the interview reaches a terminal state.
+
+### Why SSE?
+
+SSE is suitable for this feature because interview status updates only need to travel from the backend to the frontend.
+
+Unlike WebSockets, SSE provides one-way communication over HTTP and is supported natively by browsers through `EventSource`.
+
+It also supports automatic reconnection when a connection is interrupted.
+
+**Note:** The current event manager uses in-memory storage. Events are not persisted in the event manager across backend restarts, and this implementation is intended for a single backend process. PostgreSQL remains the persistent source of interview status. A distributed deployment would require shared event infrastructure such as Redis.
+
+---
+
+# 10. Accessing Environment Variables in Docker Compose
+
+This project uses `env_file` to provide the environment variables to the backend and agent containers.
 
 The `compose.yaml` looks like:
 
@@ -382,6 +582,17 @@ services:
             - "8080:8080"
         env_file:
             - .env
+
+    frontend:
+        build: frontend/
+        image: telephony-frontend
+        ports:
+            - "5173:80"
+        env_file:
+            - .env
+        depends_on:
+            - backend
+
 ```
 
 The important part is:
@@ -397,35 +608,30 @@ This tells Docker Compose to:
 2. Start the container.
 3. Put those variables into the container's environment.
 
-Therefore, both the `agent` and `backend` containers can access the variables defined in `.env`.
+Therefore, the `frontend`, the `agent` and `backend` containers can access the variables defined in `.env`.
 
-Visually:
-
-```text
-                         .env
-                           │
-                           │
-                      env_file: .env
-                           │
-                           ▼
-                      Docker Compose
-                      /            \
-                     /              \
-                    ▼                ▼
-            Agent container    Backend container
-                    │                │
-                    │                │
-                    ▼                ▼
-              Environment        Environment
-               variables          variables
-                    │                │
-                    ▼                ▼
-                Python code      Python code
-```
-
+                                     .env
+                                       │
+                                       │
+                                env_file: .env
+                                       │
+                                       ▼
+                                Docker Compose
+                                       │
+                     ┌─────────────────┼─────────────────┐
+                     │                 │                 │
+                     ▼                 ▼                 ▼
+            Agent Container     Backend Container   Frontend Container
+                     │                 │                 │
+                     ▼                 ▼                 ▼
+               Environment        Environment        Environment
+                Variables          Variables          Variables
+                     │                 │                 │
+                     ▼                 ▼                 ▼
+                Python Code       Python Code       React / Vite
 ---
 
-# 10. Dockerfile vs Compose Environment Variables
+# 11. Dockerfile vs Compose Environment Variables
 
 A common point of confusion is the difference between the `Dockerfile` and `compose.yaml`.
 
@@ -475,27 +681,42 @@ Docker also documents that Compose environment configuration takes precedence ov
 
 ---
 
-# 11. Running the Agent with Docker
+# 12. Running the Application with Docker
 
-Start the agent:
+Start all three services (frontend, backend, and agent):
 
 ```bash
 docker compose up
 ```
 
-Or run it in detached mode:
+Or run them in detached mode:
 
 ```bash
 docker compose up -d
 ```
 
+Rebuild the images and start all services:
+
+```bash
+docker compose up --build
+```
+
+Access the application:
+
+- **Frontend:** http://localhost:5173
+- **Backend:** http://localhost:8080
+
 View logs:
 
 ```bash
+docker compose logs -f frontend
+
+docker compose logs -f backend
+
 docker compose logs -f agent
 ```
 
-Stop the agent:
+Stop all services:
 
 ```bash
 docker compose down
@@ -503,7 +724,7 @@ docker compose down
 
 ---
 
-# 12. Testing Environment Variables
+# 13. Testing Environment Variables
 
 You can verify that the variables reached the container without printing the actual secret values.
 
@@ -522,35 +743,56 @@ docker compose exec agent printenv LIVEKIT_URL
 Avoid doing this with secrets such as:
 
 ```bash
-docker compose exec agent printenv OPENAI_API_KEY
+docker compose exec agent printenv GROQ_API_KEY
 ```
 
 because it exposes the secret in your terminal.
 
 ---
 
-# 13. Running in Development
+# 14. Running in Development
 
-For active development, running each service directly (without Docker) is faster — you get instant reload and easier debugging, at the cost of manually managing two terminals and local env vars.
+For active development, running each service directly (without Docker) is faster — you get instant reload and easier debugging, at the cost of manually managing separate terminals and local environment variables.
 
-### Backend (FastAPI)
+## Backend (FastAPI)
 
 ```bash
 cd backend
-uv sync                        # install deps
+
+uv sync
 
 uv run fastapi dev app/main.py
-# or
+```
+
+Or:
+
+```bash
 uv run uvicorn app.main:app --reload --port 8080
 ```
 
-Either command starts the backend with auto-reload enabled. Make sure `backend/.env` is present — locally, environment variables are loaded via `python-dotenv` (or Pydantic's `Settings`) instead of Docker's `env_file`.
+Either command starts the backend with auto-reload enabled.
 
-### Agent (LiveKit)
+Make sure `backend/.env` is present. Locally, environment variables are loaded through the application's settings configuration rather than Docker's `env_file`.
+
+The backend will be available at:
+
+```text
+http://localhost:8080
+```
+
+FastAPI documentation:
+
+```text
+http://localhost:8080/docs
+```
+
+## Agent (LiveKit)
 
 ```bash
 cd my-agent
+
 uv sync
+
 uv run python -m src.agent dev
 ```
 
@@ -560,28 +802,29 @@ The LiveKit Agents CLI's `dev` mode enables hot-reload and connects to your Live
 
 ### Notes
 
-- Local runs use their **own** `.env` files (`backend/.env`, `my-agent/.env`) — not the root `.env` used by Compose. Keep them in sync manually, or symlink if preferred.
-- Postgres: point `DATABASE_URL` at a reachable dev database (a local Postgres instance or the same Neon instance used in Docker).
-- Docker Compose is still the source of truth for how the two services run together in production — use local dev mode primarily for fast iteration on one service at a time.
+- Local development uses separate `.env` files (`backend/.env`, `my-agent/.env`, and `frontend/.env`). Docker Compose uses the root `.env` file.
+- PostgreSQL: Set `DATABASE_URL` to a reachable development database, such as a local PostgreSQL instance or your Neon database.
+- Make sure the FastAPI CORS configuration allows the frontend development origin.
+- The frontend, backend, and agent must all be running for the complete application workflow.
+- Docker Compose starts all three services (frontend, backend, and agent) together. For local development, you can also run each service separately using its respective development commands.
 
-### When to use which
+## When to use which
 
-| | Docker Compose | Local dev |
+| | Docker Compose | Local Development |
 |---|---|---|
 | Speed of iteration | Slower (rebuild on change) | Fast (hot reload) |
-| Matches production | Yes | Approximate |
-| Good for | Final testing, full-stack runs | Day-to-day coding, debugging |
+| Matches production | Closer to the containerized deployment setup | Approximate |
+| Good for | Testing the complete application in a containerized environment | Day-to-day coding, debugging, and rapid iteration |
 
 ---
 
-# 14. Project Structure
+# 15. Project Structure
 
-This project consists of two main services:
+This project consists of three main components:
 
-* **Backend** — Handles the API, database, authentication/business logic, LiveKit API operations, etc.
-* **Agent** — Contains the LiveKit AI voice agent.
-
-Docker Compose runs these services together.
+- **Frontend** — React application responsible for the interview interface and real-time status updates.
+- **Backend** — Handles API requests, database operations, interview management, and LiveKit API calls.
+- **Agent** — Contains the LiveKit AI voice agent responsible for interacting with candidates.
 
 The project structure is:
 
@@ -589,43 +832,75 @@ The project structure is:
 telephony-project/
 │
 ├── backend/
-│   │
-│   ├── app/
+│   ├── alembic/
 │   │   └── ...
 │   │
+│   ├── app/
+│   │   ├── __init__.py
+│   │   ├── config.py
+│   │   ├── database.py
+│   │   ├── helper.py
+│   │   ├── main.py
+│   │   ├── models.py
+│   │   ├── schemas.py
+│   │   └── services/
+│   │       └── ...
+│   │
+│   ├── .dockerignore
+│   ├── .env
+│   ├── alembic.ini
+│   ├── Dockerfile
+│   ├── pyproject.toml
+│   └── uv.lock
+│
+├── frontend/
+│   ├── src/
+│   │   ├── App.css
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   ├── main.jsx
+│   │   ├── ...
+│   │
+│   ├── public/
+│   ├── .env
+│   ├── Dockerfile
+│   ├── index.html
+│   ├── package.json
 │   └── ...
 │
 ├── my-agent/
-│   └── ...
-|
+│   ├── src/
+│   │   └── ...
+│   │
+│   ├── .env
+│   ├── Dockerfile
+│   ├── pyproject.toml
+│   └── uv.lock
+│
+├── screenshots/
+│   ├── dashboard.png
+│   ├── calling.png
+│   └── completed.png
+│
 ├── .env
 ├── .gitignore
 ├── compose.yaml
 └── README.md
 ```
 
----
 
 ## `backend/`
 
-The `backend/` directory contains the backend application.
+The `backend/` directory contains the FastAPI application.
 
-```text
-backend/
-│
-├── alembic/
-│   └── ...
-│
-├── app/
-│   └── ...
-│
-├── .dockerignore
-├── .env
-├── alembic.ini
-├── Dockerfile
-├── pyproject.toml
-└── uv.lock
-```
+It is responsible for:
+
+- Creating and managing interview records.
+- Managing interview status.
+- Interacting with the PostgreSQL database.
+- Initiating outbound calls using the LiveKit API.
+- Providing REST API endpoints to the frontend.
+- Publishing real-time interview events through SSE.
 
 ### `app/`
 
@@ -643,19 +918,37 @@ app/
 └── services/
 ```
 
+The `services/` directory contains application-level services, including the logic responsible for managing interview events and other operations.
+
+## `frontend/`
+
+The `frontend/` directory contains the React application.
+
+It is responsible for:
+
+- Providing the interview interface.
+- Collecting candidate details.
+- Sending requests to the backend to initiate interviews.
+- Displaying interview status.
+- Establishing SSE connections using `EventSource`.
+- Updating the interface when new interview events are received.
+
 ## `my-agent/`
 
 The `my-agent/` directory contains the LiveKit AI agent.
 
-This service is responsible for the voice interaction with the caller.
+This service is responsible for:
 
-It contains the agent code and its own dependencies/configuration.
-
----
+- Connecting to LiveKit rooms.
+- Handling candidate audio.
+- Processing speech using STT.
+- Generating responses using the LLM.
+- Converting generated responses into speech using TTS.
+- Communicating interview status changes to the backend.
 
 ## Root `compose.yaml`
 
-The `compose.yaml` file is located at the project root because it is responsible for running **both services together**.
+The `compose.yaml` file is located at the project root because it is responsible for running **all three services (frontend, backend, and agent) together**.
 
 For example:
 
@@ -674,6 +967,16 @@ services:
             - "8080:8080"
         env_file:
             - .env
+
+    frontend:
+        build: frontend/
+        image: telephony-frontend
+        ports:
+            - "5173:80"
+        env_file:
+            - .env
+        depends_on:
+            - backend
 ```
 
 Here:
@@ -692,98 +995,32 @@ build: backend/
 
 tells Docker Compose to build the backend using the Dockerfile inside `backend/`.
 
-Therefore, the root `compose.yaml` acts as the entry point for running the entire project.
-
----
-
-## Root `.env`
-
-The `.env` file at the project root contains the environment variables used by the Docker Compose services.
-
-For example:
-
-```env
-LIVEKIT_URL=...
-LIVEKIT_API_KEY=...
-LIVEKIT_API_SECRET=...
-
-DEEPGRAM_API_KEY=...
-SARVAM_API_KEY=...
-GROQ_API_KEY=...
-
-DATABASE_URL=...
-SIP_OUTBOUND_TRUNK_ID=...
-AGENT_NAME=...
-BACKEND_URL=...
-```
-
-Docker Compose passes these variables to the services through:
+And:
 
 ```yaml
-env_file:
-    - .env
+build: frontend/
 ```
 
-Both the `agent` and `backend` services can therefore access the required variables.
+tells Docker Compose to build the React frontend using the Dockerfile inside `frontend/`.
 
----
+The `ports` configuration makes the frontend accessible on port `5173` and the backend on port `8080` on the host machine.
 
-## Overall Architecture
+The `depends_on` configuration specifies that the backend should be started before the frontend.
 
-The important part of the structure is:
+Therefore, the root `compose.yaml` acts as the entry point for building and running the **entire application** using Docker Compose.
 
-```text
-telephony-project/
-│
-├── backend/          ← Backend service
-│   └── ...
-│
-├── my-agent/         ← LiveKit Agent service
-│   └── ...
-│
-├── compose.yaml      ← Runs both services
-│
-├── .env              ← Environment variables
-│
-└── README.md         ← Project documentation
-```
 
-When you run:
+# 16. Troubleshooting
 
-```bash
-docker compose up
-```
+## `401 Unauthorized` / SIP Authentication Failure
 
-Docker Compose reads the root `compose.yaml` and starts both:
-
-```text
-                compose.yaml
-                     │
-             ┌───────┴───────┐
-             ▼               ▼
-        agent service    backend service
-             │               │
-       my-agent/          backend/
-             │               │
-             ▼               ▼
-      Agent container   Backend container
-```
-
-This is why `compose.yaml` is located at the **root of the project** rather than inside `backend/` or `my-agent/`.
-
----
-
-# 15. Troubleshooting
-
-## `401 Unauthorized` / SIP authentication failure
-
-Check your LIVEKIT Outboud Trunk Credentials and make sure they exactly match the credentials in the Twilio Credential List.
+Check your LiveKit outbound trunk credentials and make sure they exactly match the credentials in the Twilio Credential List.
 
 Also verify that the credential list is attached to the Twilio trunk's **Termination → Authentication** settings.
 
 ---
 
-## Call does not connect
+## Call Does Not Connect
 
 Check:
 
@@ -791,23 +1028,8 @@ Check:
 2. The LiveKit outbound trunk uses the correct Twilio termination hostname.
 3. The LiveKit outbound trunk contains the correct caller ID number.
 4. The SIP authentication credentials are correct.
-5. The destination phone number is in the correct E.164 format.
 
-Example:
-
-```text
-+919876543210
-```
-
-instead of:
-
-```text
-9876543210
-```
-
----
-
-## Agent starts but API keys are missing
+## Agent Starts but API Keys Are Missing
 
 Check that your `compose.yaml` contains:
 
@@ -827,7 +1049,7 @@ Remember that changing `.env` does not modify an already-running container's env
 
 ---
 
-## `.env` works locally but not in Docker
+## `.env` Works Locally but Not in Docker
 
 This usually means the variables exist on your host but were never passed into the container.
 
@@ -835,7 +1057,7 @@ Local Python:
 
 ```text
 .env
- ↓
+  ↓
 Python
 ```
 
@@ -843,11 +1065,11 @@ Docker:
 
 ```text
 .env
- ↓
+  ↓
 Docker Compose
- ↓
+  ↓
 Container environment
- ↓
+  ↓
 Python
 ```
 
@@ -855,7 +1077,46 @@ Make sure `env_file` or an equivalent Compose `environment` configuration is bei
 
 ---
 
-# 16. Security Notes
+## Frontend Cannot Connect to Backend
+
+Check:
+
+1. The FastAPI backend is running.
+2. The frontend API URL is correct.
+3. The backend URL is reachable from the browser.
+4. FastAPI CORS configuration allows the frontend origin.
+5. The frontend environment variables are correctly configured.
+
+Restart the frontend development server after changing its environment variables.
+
+---
+
+## Frontend Does Not Receive SSE Events
+
+Check:
+
+1. The interview ID is correct.
+2. The SSE endpoint is reachable.
+3. The browser successfully establishes the `EventSource` connection.
+4. The backend receives the status update from the agent.
+5. The event manager publishes the event for the correct interview ID.
+6. The SSE endpoint is subscribed to that same interview ID.
+
+Also check the browser's Network tab and inspect the SSE request.
+
+---
+
+## SSE Events Are Not Received After Backend Restart
+
+The current event manager stores subscribers and the latest event in memory.
+
+Restarting the backend clears this in-memory information.
+
+The interview's persisted status remains in PostgreSQL, but previously stored in-memory events are not recovered automatically.
+
+---
+
+# 17. Security Notes
 
 Never commit:
 
@@ -866,73 +1127,102 @@ Never commit:
 or hard-code:
 
 ```python
-OPENAI_API_KEY = "sk-..."
+API_KEY = "actual-secret-key"
 ```
 
 or:
 
 ```dockerfile
-ENV OPENAI_API_KEY="sk-..."
+ENV API_KEY="actual-secret-key"
 ```
 
 Use environment variables instead.
 
-For production deployments, consider using a dedicated secrets-management solution rather than storing sensitive credentials directly in environment files. Docker also recommends using secrets rather than environment variables for sensitive information where appropriate.
+Additional considerations:
+
+- Keep API credentials private.
+- Configure CORS to allow only trusted frontend origins.
+- Protect interview management endpoints with appropriate authentication and authorization.
+- Validate candidate information before initiating calls.
+- Use HTTPS in production.
+- Use a dedicated secrets-management solution for production deployments.
 
 ---
 
-# 17. Complete Flow
+# 18. Complete Application Flow
 
-Once everything is configured, the complete flow is:
+Once everything is configured, the complete application workflow is:
 
 ```text
-1. User starts Docker Compose
-                │
-                ▼
-2. Docker builds/starts the LiveKit Agent and the Backend
-                │
-                ▼
-3. Docker Compose loads .env
-                │
-                ▼
-4. Environment variables become available
-   inside the agent container
-                │
-                ▼
-5. Agent connects to LiveKit Cloud
-                │
-                ▼
-6. Backend requests an outbound SIP participant
-                │
-                ▼
-7. LiveKit uses the configured outbound SIP trunk
-                │
-                ▼
-8. LiveKit sends SIP traffic to Twilio
-                │
-                ▼
-9. Twilio routes the call through the PSTN
-                │
-                ▼
-10. Candidate answers the phone
-                │
-                ▼
-11. Candidate joins the LiveKit room through SIP
-                │
-                ▼
-12. LiveKit Agent handles the conversation
-                │
-                ├── Speech → STT
-                ├── Text → LLM
-                └── Response → TTS
+1. User opens the React application
+                 |
+                 v
+2. User enters candidate details
+                 |
+                 v
+3. React sends a request to FastAPI
+                 |
+                 v
+4. Backend creates an interview record
+                 |
+                 v
+5. Backend requests an outbound SIP participant
+                 |
+                 v
+6. LiveKit uses the configured outbound SIP trunk
+                 |
+                 v
+7. LiveKit sends SIP traffic to Twilio
+                 |
+                 v
+8. Twilio routes the call through the PSTN
+                 |
+                 v
+9. Candidate answers the phone
+                 |
+                 v
+10. Candidate joins the LiveKit room through SIP
+                 |
+                 v
+11. LiveKit Agent handles the conversation
+                 |
+                 ├── Speech → STT
+                 ├── Text → LLM
+                 └── Response → TTS
+                 |
+                 v
+12. Agent communicates interview status to backend
+                 |
+                 v
+13. Backend updates the interview record
+                 |
+                 v
+14. Backend publishes an SSE event
+                 |
+                 v
+15. Event Manager broadcasts the event
+                 |
+                 v
+16. SSE endpoint streams the event to React
+                 |
+                 v
+17. React updates the interview interface
 ```
 
 ---
 
 ## Useful Documentation
 
+* LiveKit Agents: https://docs.livekit.io/agents/
 * LiveKit SIP trunk setup: https://docs.livekit.io/telephony/start/sip-trunk-setup/
 * LiveKit + Twilio setup: https://docs.livekit.io/telephony/start/providers/twilio/
 * LiveKit outbound SIP trunk: https://docs.livekit.io/telephony/making-calls/outbound-trunk/
 * LiveKit outbound calls: https://docs.livekit.io/telephony/making-calls/outbound-calls/
+* FastAPI: https://fastapi.tiangolo.com/
+* React: https://react.dev/
+* Server-Sent Events: https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events
 * Docker Compose environment variables: https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/
+
+---
+
+**Built with React, FastAPI, LiveKit Agents, Twilio SIP, and PostgreSQL.**
