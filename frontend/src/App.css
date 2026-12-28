@@ -313,3 +313,21 @@
 .mb-24 {
   margin-bottom: 24px;
 }
+
+/* ==============================
+   9. Error Message
+   ============================== */
+
+.error-message {
+  color: #dc2626;
+  background: #fef2f2;
+
+  border: 1px solid #fecaca;
+  border-radius: 7px;
+
+  padding: 10px 12px;
+  margin-bottom: 18px;
+
+  font-size: 13px;
+  line-height: 1.5;
+}
