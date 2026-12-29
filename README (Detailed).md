@@ -1209,6 +1209,25 @@ Once everything is configured, the complete application workflow is:
 17. React updates the interview interface
 ```
 
+
+## Screenshots
+
+### Application Interface
+
+![Interview Dashboard](screenshots/dashboard.png)
+
+### Outbound Calling
+
+![Calling Interface](screenshots/calling.png)
+
+### No Answer Interface
+
+![Interview Completed](screenshots/no_answer.png)
+
+### Completed Interface
+
+![Interview Completed](screenshots/completed.png)
+
 ---
 
 ## Useful Documentation

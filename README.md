@@ -10,6 +10,25 @@ React Frontend → FastAPI Backend → LiveKit Outbound SIP Trunk → Twilio →
 
 The frontend communicates with the backend through REST APIs and Server-Sent Events (SSE) to display real-time interview status updates.
 
+## Screenshots
+
+### Application Interface
+
+![Interview Dashboard](screenshots/dashboard.png)
+
+### Outbound Calling
+
+![Calling Interface](screenshots/calling.png)
+
+### No Answer Interface
+
+![Interview Completed](screenshots/no_answer.png)
+
+### Completed Interface
+
+![Interview Completed](screenshots/completed.png)
+
+
 ## 1. Requirements
 
 - Docker
