@@ -1,7 +1,7 @@
 import "./App.css";
 import { useEffect, useState } from "react";
 import { Phone, PhoneCall, CheckCircle } from "lucide-react";
-
+import Header from "./components/Header.jsx";
 const API_URL = import.meta.env.VITE_API_URL;
 
 function App() {
@@ -109,18 +109,7 @@ function App() {
 
   return (
     <main className="page">
-      <header className="header">
-        <div className="brand">
-          <div className="brand-icon">
-            <Phone size={20} />
-          </div>
-
-          <span>Interview Agent</span>
-        </div>
-
-        <span className="header-label">AI Interview System</span>
-      </header>
-
+      <Header />
       <section className="main-content">
         {status === "idle" && (
           <div className="interview-card">
