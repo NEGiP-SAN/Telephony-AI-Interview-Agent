@@ -6,6 +6,7 @@ import NoAnswer from "./components/NoAnswer.jsx";
 import InProgress from "./components/InProgress.jsx";
 import Completed from "./components/Completed.jsx";
 import InterviewForm from "./components/InterviewForm.jsx";
+import { startInterview } from "./components/interviewApi.js";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -79,20 +80,10 @@ function App() {
     setError("");
 
     try {
-      const response = await fetch(`${API_URL}/interviews`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          candidate_name: candidateName,
-          phone_number: `+91${phoneNumber}`,
-        }),
+      const data = await startInterview({
+        candidateName,
+        phoneNumber,
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Failed to start interview");
-      }
 
       // Save the interview ID returned by FastAPI
       setInterviewId(data.id);
