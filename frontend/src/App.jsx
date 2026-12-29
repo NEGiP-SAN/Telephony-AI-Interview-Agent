@@ -4,6 +4,7 @@ import { Phone, PhoneCall, CheckCircle } from "lucide-react";
 import Header from "./components/Header.jsx";
 import CandidateDetails from "./components/CandidateDetails.jsx";
 import Dialing from "./components/Dialing.jsx";
+import NoAnswer from "./components/NoAnswer.jsx";
 const API_URL = import.meta.env.VITE_API_URL;
 
 function App() {
@@ -188,25 +189,7 @@ function App() {
           />
         )}
 
-        {status === "no_answer" && (
-          <div className="status-card">
-            <div className="status-icon no-answer-icon">
-              <Phone size={28} />
-            </div>
-
-            <h1>Candidate Didn't Answer</h1>
-
-            <p className="status-description mb-24">
-              The candidate did not answer the phone call.
-              <br />
-              You can try starting another interview.
-            </p>
-
-            <button className="primary-button" onClick={handleReset}>
-              Try Again
-            </button>
-          </div>
-        )}
+        {status === "no_answer" && <NoAnswer onReset={handleReset} />}
 
         {status === "in_progress" && (
           <div className="status-card">
