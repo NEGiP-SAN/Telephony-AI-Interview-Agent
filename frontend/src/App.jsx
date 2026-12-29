@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Phone, PhoneCall, CheckCircle } from "lucide-react";
 import Header from "./components/Header.jsx";
 import CandidateDetails from "./components/CandidateDetails.jsx";
+import Dialing from "./components/Dialing.jsx";
 const API_URL = import.meta.env.VITE_API_URL;
 
 function App() {
@@ -180,24 +181,11 @@ function App() {
         )}
 
         {status === "dialing" && (
-          <div className="status-card">
-            <div className="status-icon calling-icon">
-              <PhoneCall size={28} />
-            </div>
-
-            <h1>Calling Candidate</h1>
-
-            <p className="status-description">
-              Your interview agent is initiating the phone call.
-            </p>
-
-            <CandidateDetails
-              candidateName={candidateName}
-              phoneNumber={phoneNumber}
-              interviewId={interviewId}
-              status="Dialing..."
-            />
-          </div>
+          <Dialing
+            candidateName={candidateName}
+            phoneNumber={phoneNumber}
+            interviewId={interviewId}
+          />
         )}
 
         {status === "no_answer" && (
