@@ -1,5 +1,5 @@
-# DEVELOPMENT STAGE
-FROM node:22-alpine
+# BUILD STAGE
+FROM node:22-alpine AS builder
 
 # Set working directory
 WORKDIR /app
@@ -13,8 +13,21 @@ RUN npm ci
 # Copy application files
 COPY . .
 
-# Document the Vite development server port
-EXPOSE 5173
+# Accept the API URL as a build-time argument
+ARG VITE_API_URL
 
-# Start Vite development server and allow external connections
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+# Set the API URL as an environment variable for Vite during the build
+ENV VITE_API_URL=$VITE_API_URL
+
+# Build optimized production assets
+RUN npm run build
+
+
+# PRODUCTION STAGE
+FROM nginx:alpine
+
+# Copy production build from builder to Nginx's default document root
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+# Document the Nginx HTTP port
+EXPOSE 80
