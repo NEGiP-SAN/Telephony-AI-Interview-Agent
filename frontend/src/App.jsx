@@ -1,10 +1,11 @@
 import "./App.css";
 import { useEffect, useState } from "react";
-import { Phone, CheckCircle } from "lucide-react";
+import { Phone } from "lucide-react";
 import Header from "./components/Header.jsx";
 import Dialing from "./components/Dialing.jsx";
 import NoAnswer from "./components/NoAnswer.jsx";
 import InProgress from "./components/InProgress.jsx";
+import Completed from "./components/Completed.jsx";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -200,23 +201,7 @@ function App() {
           />
         )}
 
-        {status === "completed" && (
-          <div className="status-card">
-            <div className="status-icon completed-icon">
-              <CheckCircle size={28} />
-            </div>
-
-            <h1>Interview Completed</h1>
-
-            <p className="status-description mb-24">
-              The interview has been completed successfully.
-            </p>
-
-            <button className="primary-button" onClick={handleReset}>
-              Start Another Interview
-            </button>
-          </div>
-        )}
+        {status === "completed" && <Completed onReset={handleReset} />}
       </section>
     </main>
   );
