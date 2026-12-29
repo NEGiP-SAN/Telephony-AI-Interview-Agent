@@ -2,6 +2,7 @@ import "./App.css";
 import { useEffect, useState } from "react";
 import { Phone, PhoneCall, CheckCircle } from "lucide-react";
 import Header from "./components/Header.jsx";
+import CandidateDetails from "./components/CandidateDetails.jsx";
 const API_URL = import.meta.env.VITE_API_URL;
 
 function App() {
@@ -190,27 +191,12 @@ function App() {
               Your interview agent is initiating the phone call.
             </p>
 
-            <div className="candidate-details">
-              <div className="detail-row mb-16">
-                <span>Candidate</span>
-                <strong>{candidateName}</strong>
-              </div>
-
-              <div className="detail-row mb-16">
-                <span>Phone Number</span>
-                <strong className="phone-value">+91 {phoneNumber}</strong>
-              </div>
-
-              <div className="interview-id-container mb-16">
-                <span className="interview-id-label">Interview ID</span>
-                <div className="interview-id-value">{interviewId}</div>
-              </div>
-
-              <div className="detail-row">
-                <span>Status</span>
-                <strong className="calling-text">Dialing...</strong>
-              </div>
-            </div>
+            <CandidateDetails
+              candidateName={candidateName}
+              phoneNumber={phoneNumber}
+              interviewId={interviewId}
+              status="Dialing..."
+            />
           </div>
         )}
 
@@ -248,27 +234,12 @@ function App() {
               The AI interview is now in progress.
             </p>
 
-            <div className="candidate-details">
-              <div className="detail-row mb-16">
-                <span>Candidate</span>
-                <strong>{candidateName}</strong>
-              </div>
-
-              <div className="detail-row mb-16">
-                <span>Phone Number</span>
-                <strong className="phone-value">+91 {phoneNumber}</strong>
-              </div>
-
-              <div className="interview-id-container mb-16">
-                <span className="interview-id-label">Interview ID</span>
-                <div className="interview-id-value">{interviewId}</div>
-              </div>
-
-              <div className="detail-row">
-                <span>Status</span>
-                <strong className="calling-text">In Progress</strong>
-              </div>
-            </div>
+            <CandidateDetails
+              candidateName={candidateName}
+              phoneNumber={phoneNumber}
+              interviewId={interviewId}
+              status="In Progress"
+            />
           </div>
         )}
 
