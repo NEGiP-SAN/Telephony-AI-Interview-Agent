@@ -1,10 +1,11 @@
 import "./App.css";
 import { useEffect, useState } from "react";
-import { Phone, PhoneCall, CheckCircle } from "lucide-react";
+import { Phone, CheckCircle } from "lucide-react";
 import Header from "./components/Header.jsx";
-import CandidateDetails from "./components/CandidateDetails.jsx";
 import Dialing from "./components/Dialing.jsx";
 import NoAnswer from "./components/NoAnswer.jsx";
+import InProgress from "./components/InProgress.jsx";
+
 const API_URL = import.meta.env.VITE_API_URL;
 
 function App() {
@@ -192,26 +193,11 @@ function App() {
         {status === "no_answer" && <NoAnswer onReset={handleReset} />}
 
         {status === "in_progress" && (
-          <div className="status-card">
-            <div className="status-icon calling-icon">
-              <PhoneCall size={28} />
-            </div>
-
-            <h1>Interview In Progress</h1>
-
-            <p className="status-description">
-              The candidate has answered.
-              <br />
-              The AI interview is now in progress.
-            </p>
-
-            <CandidateDetails
-              candidateName={candidateName}
-              phoneNumber={phoneNumber}
-              interviewId={interviewId}
-              status="In Progress"
-            />
-          </div>
+          <InProgress
+            candidateName={candidateName}
+            phoneNumber={phoneNumber}
+            interviewId={interviewId}
+          />
         )}
 
         {status === "completed" && (
