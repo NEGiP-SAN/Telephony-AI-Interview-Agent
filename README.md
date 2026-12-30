@@ -59,7 +59,9 @@ AGENT_NAME=my-agent
 VITE_API_URL=http://localhost:8080
 ```
 
-`VITE_API_URL` specifies the backend API URL used by the React frontend. For the Docker development setup, it is injected through Compose's `env_file`.
+`VITE_API_URL` specifies the backend API URL used by the React frontend. Unlike the backend and agent, the frontend receives this variable through a Docker build argument (`build.args`), which makes it available to Vite during the production build.
+
+The backend and agent receive their environment variables through Docker Compose's `env_file` configuration.
 
 ## 3. Connecting Twilio to LiveKit
 
@@ -126,55 +128,93 @@ The frontend also handles the `no_answer` event:
 
 ## 5. Docker Setup
 
-`compose.yaml` (project root) runs all three services via `env_file`:
+The root `compose.yaml` runs all three services. Environment variables are provided differently depending on the service:
+
+- **Backend and Agent:** Use `env_file` to inject variables from the root `.env` file at container runtime.
+- **Frontend:** Uses `build.args` to pass `VITE_API_URL` to the Dockerfile during the Vite production build.
+
+### compose.yaml
 
 ```yaml
 services:
-  frontend:
-    build: frontend/
-    image: telephony-frontend
-    ports:
-      - "5173:5173"
-    env_file:
-      - .env
+    agent:
+        build: my-agent/
+        image: telephony-agent
+        env_file:
+            - .env
 
-  agent:
-    build: my-agent/
-    image: telephony-agent
-    env_file:
-      - .env
+    backend:
+        build: backend/
+        image: telephony-backend
+        ports:
+            - "8080:8080"
+        env_file:
+            - .env
 
-  backend:
-    build: backend/
-    image: telephony-backend
-    ports:
-      - "8080:8080"
-    env_file:
-      - .env
+    frontend:
+        build:
+            context: frontend/
+            args:
+                VITE_API_URL: ${VITE_API_URL}
+        image: telephony-frontend
+        ports:
+            - "5173:80"
+        depends_on:
+            - backend
 ```
 
-- **Dockerfile** — defines how the image is built. No secrets here.
-- **compose.yaml** — defines how the containers run and injects `.env` variables.
-- **Frontend** — runs the Vite development server, exposed on port `5173`.
-- **Backend** — exposes the FastAPI application on port `8080`.
-- **Agent** — connects to LiveKit Cloud and handles voice interactions.
+### Frontend Dockerfile
 
-Compose environment variables override `ENV` in the image, so never bake secrets into Dockerfiles using `ENV KEY=value`.
+The frontend uses a multi-stage Dockerfile:
 
-For the frontend development Dockerfile, the Vite server must listen on `0.0.0.0` to be accessible outside the container.
+```dockerfile
+# BUILD STAGE
+FROM node:22-alpine AS builder
 
-**Commands:**
+WORKDIR /app
+COPY package*.json ./
+
+RUN npm ci
+
+COPY . .
+
+ARG VITE_API_URL
+ENV VITE_API_URL=$VITE_API_URL
+
+RUN npm run build
+
+# PRODUCTION STAGE
+FROM nginx:alpine
+
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+EXPOSE 80
+```
+
+The `ARG` instruction accepts the API URL passed by Docker Compose. The `ENV` instruction makes it available to Vite during `npm run build`.
+
+The second stage uses Nginx to serve the generated static files.
+
+### Understanding the Configuration
+
+- **Dockerfile:** Defines how each Docker image is built.
+- **compose.yaml:** Defines how the containers are built and run.
+- **Backend and Agent:** Receive environment variables through `env_file`.
+- **Frontend:** Receives `VITE_API_URL` through a build argument.
+- **Frontend port:** Nginx serves the production build on port `80`, mapped to host port `5173`.
+- **Backend port:** FastAPI is exposed on port `8080`.
+
+**Important:** Vite embeds `VITE_API_URL` into the generated JavaScript during the build. It is not a runtime environment variable in the final Nginx container. Never pass secret API keys through frontend build arguments or expose them using `VITE_` variables.
+
+### Commands
+
 ```bash
-docker compose up               # start
-docker compose up -d            # detached
-docker compose logs -f agent    # logs
-docker compose logs -f backend  # backend logs
-docker compose logs -f frontend # frontend logs
-docker compose down             # stop
-
-docker compose exec agent env
-docker compose exec backend env
-docker compose exec frontend printenv VITE_API_URL
+docker compose up                 # start
+docker compose up -d              # detached
+docker compose logs -f agent      # agent logs
+docker compose logs -f backend    # backend logs
+docker compose logs -f frontend   # frontend logs
+docker compose down               # stop
 ```
 
 To rebuild and recreate containers after configuration or dependency changes:
@@ -182,6 +222,21 @@ To rebuild and recreate containers after configuration or dependency changes:
 ```bash
 docker compose up -d --build
 ```
+
+To rebuild only the frontend after changing `VITE_API_URL`:
+
+```bash
+docker compose up -d --build frontend
+```
+
+You can inspect container environment variables using:
+
+```bash
+docker compose exec agent env
+docker compose exec backend env
+```
+
+Note that `VITE_API_URL` is embedded in the frontend build, so it won't be available through `printenv` in the final Nginx container.
 
 ## 6. Project Structure
 
@@ -245,36 +300,55 @@ Remember that changing `.env` does not modify an already-running container's env
 
 **Frontend cannot connect to backend**
 
-Check that the root `.env` contains:
+Check that the root `.env` contains the correct API URL:
 
 ```env
 VITE_API_URL=http://localhost:8080
 ```
 
-Also verify that the frontend service has `env_file` configured in `compose.yaml`.
+Also verify that the frontend service passes the variable through `build.args` in `compose.yaml`:
 
-Recreate the frontend container after changing environment variables:
+```yaml
+frontend:
+    build:
+        context: frontend/
+        args:
+            VITE_API_URL: ${VITE_API_URL}
+```
+
+Make sure the frontend Dockerfile declares the argument and makes it available during the Vite build:
+
+```dockerfile
+ARG VITE_API_URL
+ENV VITE_API_URL=$VITE_API_URL
+
+RUN npm run build
+```
+
+Rebuild the frontend image after changing the API URL:
 
 ```bash
 docker compose up -d --build frontend
 ```
 
-For the development Dockerfile, Vite must run with:
-
-```bash
-npm run dev -- --host 0.0.0.0
-```
+Remember that changing `.env` does not automatically update an existing frontend build. Vite embeds the API URL into the generated static assets during the build process.
 
 **`.env` works locally but not in Docker**
 
-Local applications can load their own `.env` files, but Docker containers need environment variables passed through Compose's `env_file` or `environment` configuration.
+Backend and agent containers need environment variables passed through Compose's `env_file` or `environment` configuration.
+
+The frontend is different: its `VITE_API_URL` must be passed as a build argument because Vite uses it during the production build.
+
+
+## 8. Security Notes
 
 ## 8. Security Notes
 
 - Never commit `.env`.
 - Never hardcode secrets in code or `ENV` instructions in the Dockerfile.
-- For production, prefer a dedicated secrets manager over `.env` files (Docker also recommends Docker secrets over env vars for sensitive data).
+- For production, prefer a dedicated secrets manager over `.env` files.
 - Remember that Vite exposes variables prefixed with `VITE_` to frontend client-side code. Never put secrets in these variables.
+- `ARG` and `ENV` are not appropriate mechanisms for securely passing sensitive build-time credentials.
 
 ## 9. Running in Development
 

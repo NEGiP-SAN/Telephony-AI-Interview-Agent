@@ -78,6 +78,8 @@ LiveKit uses SIP trunks to connect traditional telephone networks with LiveKit r
 
 ---
 
+
+
 # 1. Requirements
 
 Before running the project, you need:
@@ -563,9 +565,14 @@ It also supports automatic reconnection when a connection is interrupted.
 
 # 10. Accessing Environment Variables in Docker Compose
 
-This project uses `env_file` to provide the environment variables to the backend and agent containers.
+This project uses two different approaches to provide environment variables to Docker services:
 
-The `compose.yaml` looks like:
+- **Backend and Agent:** Use `env_file` to inject environment variables into the running containers.
+- **Frontend:** Uses Docker build arguments (`args`) to provide `VITE_API_URL` during the Vite production build.
+
+The root `.env` file contains the environment variables used by Docker Compose.
+
+### Updated compose.yaml
 
 ```yaml
 services:
@@ -584,51 +591,69 @@ services:
             - .env
 
     frontend:
-        build: frontend/
+        build:
+            context: frontend/
+            args:
+                VITE_API_URL: ${VITE_API_URL}
         image: telephony-frontend
         ports:
             - "5173:80"
-        env_file:
-            - .env
         depends_on:
             - backend
-
 ```
 
-The important part is:
+### Backend and Agent
+
+The `env_file` configuration tells Docker Compose to read the variables from the root `.env` file and inject them into the respective containers.
+
+For example:
 
 ```yaml
-env_file:
-    - .env
+agent:
+    env_file:
+        - .env
 ```
 
-This tells Docker Compose to:
+The agent can then access these variables through Python:
 
-1. Read the variables from `.env`.
-2. Start the container.
-3. Put those variables into the container's environment.
+```python
+import os
 
-Therefore, the `frontend`, the `agent` and `backend` containers can access the variables defined in `.env`.
+livekit_url = os.getenv("LIVEKIT_URL")
+```
 
-                                     .env
-                                       │
-                                       │
-                                env_file: .env
-                                       │
-                                       ▼
-                                Docker Compose
-                                       │
-                     ┌─────────────────┼─────────────────┐
-                     │                 │                 │
-                     ▼                 ▼                 ▼
-            Agent Container     Backend Container   Frontend Container
-                     │                 │                 │
-                     ▼                 ▼                 ▼
-               Environment        Environment        Environment
-                Variables          Variables          Variables
-                     │                 │                 │
-                     ▼                 ▼                 ▼
-                Python Code       Python Code       React / Vite
+The same approach applies to the backend.
+
+### Frontend
+
+The frontend uses a different approach because Vite replaces `import.meta.env` variables during the build process.
+
+Instead of using `env_file`, we pass `VITE_API_URL` as a Docker build argument:
+
+```yaml
+frontend:
+    build:
+        context: frontend/
+        args:
+            VITE_API_URL: ${VITE_API_URL}
+```
+
+Docker Compose reads `VITE_API_URL` from the root `.env` file and passes it to the frontend Dockerfile as a build argument.
+
+The Dockerfile makes `VITE_API_URL` available as an environment variable inside the builder stage. Vite accesses it through `import.meta.env.VITE_API_URL` when generating the production assets.
+
+As a result, the API URL is embedded into the generated frontend JavaScript files.
+
+**Important:** `VITE_API_URL` is only required during the build stage. It is not injected into the final Nginx container as a runtime environment variable.
+
+> **Note:** Whenever you change `VITE_API_URL` in the root `.env` file, you must rebuild the frontend image for the change to take effect.
+
+```bash
+docker compose up --build frontend
+```
+
+This is necessary because changing `.env` alone does not update an already-built frontend. The previously generated static assets will still contain the old API URL.
+
 ---
 
 # 11. Dockerfile vs Compose Environment Variables
@@ -639,45 +664,76 @@ A common point of confusion is the difference between the `Dockerfile` and `comp
 
 The Dockerfile describes how to **build the image**.
 
-Example:
+For the frontend, we use a multi-stage Dockerfile:
 
 ```dockerfile
-FROM python:3.12-slim
+# BUILD STAGE
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
+COPY package*.json ./
+RUN npm ci
+
 COPY . .
 
-RUN pip install -r requirements.txt
+ARG VITE_API_URL
+ENV VITE_API_URL=$VITE_API_URL
 
-CMD ["python", "agent.py"]
+RUN npm run build
+
+# PRODUCTION STAGE
+FROM nginx:alpine
+
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+EXPOSE 80
 ```
 
-It doesn't need to contain your API keys.
+Here:
+
+- `ARG VITE_API_URL` declares a build-time argument.
+- `ENV VITE_API_URL=$VITE_API_URL` makes the argument available as an environment variable inside the build stage.
+- `RUN npm run build` executes the Vite production build using that value.
+
+The second stage uses Nginx to serve the generated static files. It does not need Node.js or the original build arguments.
 
 ### compose.yaml
 
-Compose describes how to **run the container**.
+Compose describes how to **build and run the containers**.
+
+For the backend and agent, we use:
 
 ```yaml
-services:
-  agent:
-    build: .
-    env_file:
-      - .env
+env_file:
+    - .env
 ```
 
-This is where the `.env` variables are injected into the running container.
+This injects the environment variables into the running containers.
 
-Therefore, avoid doing this:
+For the frontend, we use:
 
-```dockerfile
-ENV OPENAI_API_KEY=actual-secret-key
+```yaml
+build:
+    context: frontend/
+    args:
+        VITE_API_URL: ${VITE_API_URL}
 ```
 
-Secrets should not be baked into the Docker image.
+This passes `VITE_API_URL` to the Dockerfile during image building.
 
-Docker also documents that Compose environment configuration takes precedence over values defined with `ENV` in the image.
+### Understanding the Difference
+
+| Configuration | Purpose | When available |
+|---|---|---|
+| `ARG` | Defines a build-time argument | During image build |
+| `ENV` | Defines an environment variable in an image stage | Build time or container runtime, depending on the stage |
+| `env_file` | Injects variables into a container | Container runtime |
+| `build.args` | Passes arguments to the Dockerfile | During image build |
+
+>**Important:** Vite exposes frontend environment variables through `import.meta.env` and replaces them during the build. Therefore, passing `VITE_API_URL` through `env_file` to the final Nginx container would not automatically update the already-generated JavaScript files.
+
+Also, never pass secret API keys as frontend build arguments. Variables prefixed with `VITE_` are exposed to browser users.
 
 ---
 
@@ -950,6 +1006,13 @@ This service is responsible for:
 
 The `compose.yaml` file is located at the project root because it is responsible for running **all three services (frontend, backend, and agent) together**.
 
+It also handles environment variable configuration differently depending on the service.
+
+- **Agent:** Receives environment variables through `env_file`.
+- **Backend:** Receives environment variables through `env_file`.
+- **Frontend:** Receives `VITE_API_URL` through a Docker build argument.
+
+
 For example:
 
 ```yaml
@@ -969,12 +1032,13 @@ services:
             - .env
 
     frontend:
-        build: frontend/
+        build:
+            context: frontend/
+            args:
+                VITE_API_URL: ${VITE_API_URL}
         image: telephony-frontend
         ports:
             - "5173:80"
-        env_file:
-            - .env
         depends_on:
             - backend
 ```
@@ -995,17 +1059,18 @@ build: backend/
 
 tells Docker Compose to build the backend using the Dockerfile inside `backend/`.
 
-And:
+For the frontend, we explicitly provide the build context and build arguments:
 
 ```yaml
-build: frontend/
+build:
+    context: frontend/
+    args:
+        VITE_API_URL: ${VITE_API_URL}
 ```
 
-tells Docker Compose to build the React frontend using the Dockerfile inside `frontend/`.
+Docker Compose reads `VITE_API_URL` from the root `.env` file and passes it to the frontend Dockerfile.
 
-The `ports` configuration makes the frontend accessible on port `5173` and the backend on port `8080` on the host machine.
-
-The `depends_on` configuration specifies that the backend should be started before the frontend.
+The frontend Dockerfile uses this argument during the Vite production build.
 
 Therefore, the root `compose.yaml` acts as the entry point for building and running the **entire application** using Docker Compose.
 
